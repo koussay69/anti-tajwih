@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AntiTajwih | 📚 Cours, Examens & Résumés pour Prépas & Université</title>
+    <title data-i18n="meta.title">AntiTajwih | 📚 Cours, Examens & Résumés pour Prépas & Université</title>
     <meta name="description" content="AntiTajwih — la plateforme académique P2P pour étudiants. Télécharge et partage cours, examens, résumés et sujets pour filières scientifiques, prépas et université.">
     <meta name="keywords" content="antitajwih, anti tajwih, anti-tajwih, cours, prepa, examens, résumés, universit頻, académique, partage de cours, sujets d'examen, fiches de révision">
     <meta property="og:title" content="AntiTajwih | Cours, Examens & Résumés">
@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="fonts/inter.css">
     <link rel="stylesheet" href="style.css?v=4">
     <link rel="icon" type="image/png" href="Adobe Express - file.png?v=1">
-    <script src="app.js?v=10" defer></script>
+    <script src="app.js?v=11" defer></script>
 </head>
 
 <body>
@@ -26,7 +26,7 @@
     <!-- NAVBAR -->
     <header class="navbar">
         <div class="logo-container">
-            <button class="hamburger-btn" id="hamburger-btn" aria-label="Menu">☰</button>
+            <button class="hamburger-btn" id="hamburger-btn" aria-label="Menu" data-i18n-aria-label="aria.menu">☰</button>
             <div class="logo" id="logo-btn" style="display:flex; align-items:center; gap:8px;">
                 <img src="Adobe Express - file.png?v=1" alt="" style="height:32px; width:auto;">
                 <span>Anti-Tajwih</span>
@@ -43,9 +43,9 @@
 
         <div class="nav-actions">
             <!-- THEME SWITCHER TOGGLE -->
-            <button id="theme-toggle-btn" class="theme-toggle-btn" aria-label="Toggle Theme">🌓</button>
+            <button id="theme-toggle-btn" class="theme-toggle-btn" aria-label="Toggle Theme" data-i18n-aria-label="aria.toggleTheme">🌓</button>
             <!-- LANGUAGE TOGGLE -->
-            <button id="lang-toggle-btn" class="lang-toggle-btn" aria-label="Toggle Language">EN</button>
+            <button id="lang-toggle-btn" class="lang-toggle-btn" aria-label="Toggle Language" data-i18n-aria-label="aria.toggleLanguage">EN</button>
 
             <div class="token-badge">
                 <span id="global-token-count">0</span> <span class="token-label" data-i18n="nav.tokens">Tokens</span>
@@ -274,12 +274,12 @@
         <main class="container">
             <div class="section-header">
                 <span class="section-tag" data-i18n="section.authorProfile">AUTHOR PROFILE</span>
-                <h2 id="author-display-name">Author</h2>
+                <h2 id="author-display-name" data-i18n="author.placeholderName">Author</h2>
             </div>
             <div id="author-profile" style="margin-bottom:20px;"></div>
             <div class="section-header">
                 <span class="section-tag" data-i18n="section.authorUploads">UPLOADS</span>
-                <h2><span data-i18n="author.documentsBy">Documents by</span> <span id="author-uploads-label">this author</span></h2>
+                <h2><span data-i18n="author.documentsBy">Documents by</span> <span id="author-uploads-label" data-i18n="author.thisAuthor">this author</span></h2>
             </div>
             <div class="doc-grid" id="author-docs-target"></div>
         </main>
@@ -291,7 +291,7 @@
         <div class="modal-box">
             <button class="modal-close-btn" id="close-auth-modal">×</button>
             <div class="modal-header">
-                <span class="section-tag">IDENTITY GATEWAY</span>
+                <span class="section-tag" data-i18n="auth.identityGateway">IDENTITY GATEWAY</span>
                 <h2 id="auth-modal-title" data-i18n="auth.signIn">Sign In to Anti-Tajwih</h2>
             </div>
             <form id="auth-form" class="modal-form">
@@ -301,7 +301,7 @@
                 </div>
                 <div class="form-group" id="form-auth-email-group" style="display:none;">
                     <label data-i18n="auth.email">Email Address</label>
-                    <input type="email" id="form-auth-email" placeholder="name@example.com">
+                    <input type="email" id="form-auth-email" data-i18n-placeholder="auth.emailOnlyPlaceholder" placeholder="name@example.com">
                 </div>
                 <div class="form-group" id="form-auth-avatar-group" style="display:none;">
                     <label data-i18n="auth.avatar">Profile Picture (JPG)</label>
@@ -335,15 +335,15 @@
         <div class="modal-box" style="text-align:center;">
             <button class="modal-close-btn" id="close-verify-modal">×</button>
             <div class="modal-header">
-                <span class="section-tag">VERIFICATION</span>
-                <h2>📧 Verify Your Email</h2>
+                <span class="section-tag" data-i18n="verify.title">VERIFICATION</span>
+                <h2 data-i18n="verify.heading">📧 Verify Your Email</h2>
             </div>
             <div style="padding:20px 0;">
-                <p style="font-size:15px; margin-bottom:12px;">A verification email has been sent to</p>
+                <p style="font-size:15px; margin-bottom:12px;" data-i18n="verify.sentTo">A verification email has been sent to</p>
                 <p id="verify-email-display" style="font-size:16px; font-weight:600; color:var(--text-main); margin-bottom:20px;"></p>
-                <p style="font-size:13px; opacity:0.7;">Click the link in the email to activate your account.</p>
-                <p style="font-size:13px; opacity:0.7; margin-top:4px;">Didn't receive it? Check spam or resend below.</p>
-                <button id="resend-verify-btn" class="unlock-action-btn" style="margin-top:16px;">Resend Verification</button>
+                <p style="font-size:13px; opacity:0.7;" data-i18n="verify.clickLink">Click the link in the email to activate your account.</p>
+                <p style="font-size:13px; opacity:0.7; margin-top:4px;" data-i18n="verify.notReceived">Didn't receive it? Check spam or resend below.</p>
+                <button id="resend-verify-btn" class="unlock-action-btn" style="margin-top:16px;" data-i18n="verify.resend">Resend Verification</button>
             </div>
         </div>
     </div>
@@ -359,11 +359,11 @@
             <form id="upload-form" class="modal-form">
                 <div class="form-group">
                     <label data-i18n="upload.docTitle">Document Title</label>
-                    <input type="text" id="form-doc-title" placeholder="e.g., Midterm Cheat Sheet" required>
+                    <input type="text" id="form-doc-title" data-i18n-placeholder="upload.docTitlePlaceholder" placeholder="e.g., Midterm Cheat Sheet" required>
                 </div>
                 <div class="form-group">
                     <label data-i18n="upload.subject">Subject / Module Name</label>
-                    <input type="text" id="form-doc-subject" placeholder="e.g., Organic Chemistry" required>
+                    <input type="text" id="form-doc-subject" data-i18n-placeholder="upload.subjectPlaceholder" placeholder="e.g., Organic Chemistry" required>
                 </div>
                 <div class="form-group">
                     <label data-i18n="upload.filiere">Filière</label>
@@ -392,7 +392,7 @@
                 <div class="form-group">
                     <label data-i18n="upload.file">Select PDF File</label>
                     <input type="file" id="form-upload-file" accept=".pdf" multiple required class="dashed-file-input">
-                    <small style="display:block; margin-top:4px; opacity:0.75; font-size:11px;">(Select single or multiple PDF files at once to earn +5 tokens per document)</small>
+                    <small style="display:block; margin-top:4px; opacity:0.75; font-size:11px;" data-i18n="upload.multiHint">(Select single or multiple PDF files at once to earn +5 tokens per document)</small>
                 </div>
                 <div id="upload-progress-wrap" style="margin:10px 0;width:100%;background:#e5e5e5;border-radius:5px;height:24px;position:relative;overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,0.2)">
                     <div id="upload-progress-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#00f2fe,#7f00ff);border-radius:5px;transition:width 0.25s ease;box-shadow:0 0 8px rgba(0,242,254,0.5)"></div>
@@ -414,11 +414,11 @@
             <form id="help-form" class="modal-form">
                 <div class="form-group">
                     <label data-i18n="help.topic">Problem Topic or Class</label>
-                    <input type="text" id="form-help-subject" placeholder="e.g., Linear Algebra" required>
+                    <input type="text" id="form-help-subject" data-i18n-placeholder="help.topicPlaceholder" placeholder="e.g., Linear Algebra" required>
                 </div>
                 <div class="form-group">
                     <label data-i18n="help.summary">Problem Brief Summary</label>
-                    <input type="text" id="form-help-title" placeholder="e.g., Eigenvector calculation error" required>
+                    <input type="text" id="form-help-title" data-i18n-placeholder="help.summaryPlaceholder" placeholder="e.g., Eigenvector calculation error" required>
                 </div>
                 <div class="form-group">
                     <label data-i18n="upload.filiere">Filière</label>
@@ -458,11 +458,11 @@
             <form id="course-form" class="modal-form">
                 <div class="form-group">
                     <label data-i18n="course.courseName">Course Name</label>
-                    <input type="text" id="form-course-subject" placeholder="e.g., Linear Algebra" required>
+                    <input type="text" id="form-course-subject" data-i18n-placeholder="course.courseNamePlaceholder" placeholder="e.g., Linear Algebra" required>
                 </div>
                 <div class="form-group">
                     <label data-i18n="course.details">What materials do you need?</label>
-                    <input type="text" id="form-course-desc" placeholder="e.g., Lecture notes, exercises, exam solutions..." required>
+                    <input type="text" id="form-course-desc" data-i18n-placeholder="course.detailsPlaceholder" placeholder="e.g., Lecture notes, exercises, exam solutions..." required>
                 </div>
                 <div class="form-group">
                     <label data-i18n="upload.filiere">Filière</label>
@@ -538,7 +538,7 @@
         </div>
     </div>
     <!-- MOBILE FLOATING ACTION BUTTON (FAB) -->
-    <button id="mobile-fab" class="mobile-fab" aria-label="Upload Content">+ </button>
+    <button id="mobile-fab" class="mobile-fab" aria-label="Upload Content" data-i18n-aria-label="aria.uploadContent">+ </button>
 
     <!-- MOBILE BOTTOM SHEET DRAWER OVERLAY -->
     <div id="mobile-sheet-overlay" class="mobile-sheet-overlay">

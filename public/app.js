@@ -121,6 +121,55 @@ window.translations = {
     // misc
     "misc.tokens":"Tokens","misc.documents":"Documents","misc.uploads":"Uploads","misc.reviews":"reviews",
     "section.noDocs":"No documents yet.","section.noContributors":"No contributions this week.",
+    "section.contributors":"CONTRIBUTORS",
+    "nav.greeting":"Hi, {user}",
+    "auth.identityGateway":"IDENTITY GATEWAY",
+    "auth.emailOnlyPlaceholder":"name@example.com",
+    "verify.title":"VERIFICATION","verify.heading":"📧 Verify Your Email",
+    "verify.sentTo":"A verification email has been sent to",
+    "verify.clickLink":"Click the link in the email to activate your account.",
+    "verify.notReceived":"Didn't receive it? Check spam or resend below.",
+    "verify.resend":"Resend Verification",
+    "upload.multiHint":"(Select one or more PDF files to earn +5 tokens per document)",
+    "upload.docTitlePlaceholder":"e.g., Midterm Cheat Sheet",
+    "upload.subjectPlaceholder":"e.g., Organic Chemistry",
+    "help.topicPlaceholder":"e.g., Linear Algebra",
+    "help.summaryPlaceholder":"e.g., Eigenvector calculation error",
+    "course.courseNamePlaceholder":"e.g., Linear Algebra",
+    "course.detailsPlaceholder":"e.g., Lecture notes, exercises, exam solutions...",
+    "author.placeholderName":"Author","author.thisAuthor":"this author",
+    "admin.emailLabel":"Email:","admin.passwordLabel":"Pass:","admin.show":"Show","admin.errorLabel":"Error",
+    "misc.noFile":"No file",
+    "toast.fileTooLarge":"File too large. Maximum 25 MB.",
+    "toast.googleNotConfigured":"Google sign-in not configured",
+    "toast.googleFailed":"Google sign-in failed: {error}",
+    "toast.googleCompleteSignup":"Choose a username and password to complete sign-up",
+    "toast.errorPrefix":"Error: {message}",
+    "toast.adminAccountDeleted":"Account deleted.",
+    "toast.profileLoadError":"Failed to load profile.",
+    "loading.saving":"⏳ Saving...","loading.accepting":"Accepting...","loading.uploading":"⏳ Uploading...",
+    "loading.posting":"⏳ Posting...","loading.sending":"⏳ Sending...","loading.processing":"⏳ Processing...",
+    "confirm.deleteAccount":"Delete account \"{user}\" and all their data permanently?",
+    "confirm.resolveFlagged":"Resolve flagged doc? Author will lose 7 tokens, unlockers refunded 1 each.",
+    "confirm.deleteBounty":"Delete this request permanently?",
+    "meta.title":"AntiTajwih | 📚 Courses, Exams & Summaries for Prep Schools & University",
+    "aria.menu":"Menu","aria.toggleTheme":"Toggle Theme","aria.toggleLanguage":"Toggle Language","aria.uploadContent":"Upload Content",
+    "error.authRequired":"Please sign in to continue.","error.invalidCredentials":"Invalid username/email or password.",
+    "error.banned":"Your account has been banned.","error.mustUnlock":"You must unlock this document first.",
+    "error.docNotFound":"Document not found.","error.userNotFound":"User not found.","error.bountyNotFound":"Request not found.",
+    "error.bountySettled":"This request is already settled.","error.cantSelfReportBounty":"You cannot report your own request.",
+    "error.alreadyReportedBounty":"You have already reported this request.","error.onlyAuthorDelete":"Only the author can delete this document.",
+    "error.onlyAuthorAccept":"Only the author can accept an answer.","error.onlyAuthorOrAdminDelete":"Only the author or admin can delete.",
+    "error.usernameTaken":"Username already taken.","error.wrongPassword":"Current password is incorrect.",
+    "error.allFields":"Please fill in all fields.","error.jpgOnly":"Only JPG images are allowed.",
+    "error.alreadyApproved":"Document is already approved.","error.cannotBanAdmin":"You cannot ban another admin.",
+    "error.emailLimit":"This email already has 3 accounts.","error.emailBlocked":"This email is blocked.",
+    "error.registrationBlocked":"Registration blocked.","error.accountCreateFailed":"Failed to create account.",
+    "error.registrationFailed":"Registration failed.","error.verifySendFailed":"Failed to send verification email.",
+    "error.googleAuthFailed":"Google authentication failed.","error.invalidGoogleToken":"Invalid Google token.",
+    "error.emailVerifyUnavailable":"Email verification is not available.",
+    "error.tooManyRequests":"Too many requests. Please slow down.","error.tooManyLogin":"Too many login attempts. Try again later.",
+    "error.tooManyRegister":"Too many registrations from this IP.","error.tooManyBounty":"Too many actions. Please slow down.",
   },
   FR: {
     "lang.en":"EN","lang.fr":"FR","lang.ar":"AR",
@@ -142,7 +191,7 @@ window.translations = {
     "section.pendingReviews":"EN ATTENTE","section.awaitingApproval":"En Attente d'Approbation",
     "section.userManagement":"GESTION","section.allUsers":"Tous les Utilisateurs",
     "section.authorProfile":"PROFIL AUTEUR","section.authorUploads":"PUBLICATIONS",
-    "section.topDocs":"Top Documents","section.searchResults":"Résultats de Recherche","section.searchTag":"RECHERCHE","section.weeklyContributors":"Contributeurs de la Semaine","section.bounties":"BOUNTIES","section.helpDesk":"Help Desk / Demandes",
+    "section.topDocs":"Meilleurs Documents","section.searchResults":"Résultats de Recherche","section.searchTag":"RECHERCHE","section.weeklyContributors":"Contributeurs de la Semaine","section.bounties":"DEMANDES","section.helpDesk":"Entraide / Demandes",
     "bounty.postProblem":"Publier un Problème (-3 Jetons)","bounty.provideAnswer":"Proposer une Solution (+3 Jetons)","bounty.selectBest":"Choisir comme Meilleure Réponse",
     "auth.signIn":"Connexion à Anti-Tajwih","auth.createAccount":"Créer Votre Compte",
     "auth.signInLink":"Se connecter","auth.signUpLink":"Créer un Compte (S'inscrire)",
@@ -235,6 +284,62 @@ window.translations = {
     "toast.deleteConfirm":"Supprimer ce document définitivement ?",
     "toast.deleteAllConfirm":"Supprimer tous les documents de cet utilisateur ?",    "toast.verifyEmail":"Vérifiez votre email d'abord.","toast.verifyEmailSent":"Email de vérification envoyé. Vérifiez votre boîte.",
     "misc.tokens":"Jetons","misc.documents":"Documents","misc.uploads":"Publications","misc.reviews":"avis",
+    "section.savedEmpty":"Vous n'avez pas encore sauvegardé ou débloqué de documents.",
+    "section.uploadsEmpty":"Partagez vos notes pour gagner des jetons.",
+    "section.noDocs":"Aucun document pour le moment.","section.noContributors":"Aucune contribution cette semaine.",
+    "section.contributors":"CONTRIBUTEURS",
+    "nav.greeting":"Salut, {user}",
+    "auth.identityGateway":"PASSERELLE D'IDENTITÉ",
+    "auth.emailOnlyPlaceholder":"nom@exemple.com",
+    "verify.title":"VÉRIFICATION","verify.heading":"📧 Vérifiez votre email",
+    "verify.sentTo":"Un email de vérification a été envoyé à",
+    "verify.clickLink":"Cliquez sur le lien dans l'email pour activer votre compte.",
+    "verify.notReceived":"Vous ne l'avez pas reçu ? Vérifiez les spams ou renvoyez ci-dessous.",
+    "verify.resend":"Renvoyer la vérification",
+    "upload.multiHint":"(Sélectionnez un ou plusieurs PDF pour gagner 5 jetons par document)",
+    "upload.docTitlePlaceholder":"ex. : Fiche de révision du partiel",
+    "upload.subjectPlaceholder":"ex. : Chimie organique",
+    "help.topicPlaceholder":"ex. : Algèbre linéaire",
+    "help.summaryPlaceholder":"ex. : Erreur de calcul de vecteur propre",
+    "course.courseNamePlaceholder":"ex. : Algèbre linéaire",
+    "course.detailsPlaceholder":"ex. : Notes de cours, exercices, corrigés d'examens...",
+    "author.placeholderName":"Auteur","author.thisAuthor":"cet auteur",
+    "admin.emailLabel":"Email :","admin.passwordLabel":"Mdp :","admin.show":"Afficher","admin.errorLabel":"Erreur",
+    "misc.noFile":"Aucun fichier",
+    "toast.fileTooLarge":"Fichier trop volumineux. Maximum 25 Mo.",
+    "toast.googleNotConfigured":"Connexion Google non configurée",
+    "toast.googleFailed":"Échec de la connexion Google : {error}",
+    "toast.googleCompleteSignup":"Choisissez un pseudo et un mot de passe pour terminer l'inscription",
+    "toast.errorPrefix":"Erreur : {message}",
+    "toast.adminAccountDeleted":"Compte supprimé.",
+    "toast.profileLoadError":"Échec du chargement du profil.",
+    "loading.saving":"⏳ Enregistrement...","loading.accepting":"Acceptation...","loading.uploading":"⏳ Envoi...",
+    "loading.posting":"⏳ Publication...","loading.sending":"⏳ Envoi...","loading.processing":"⏳ Traitement...",
+    "confirm.deleteAccount":"Supprimer le compte « {user} » et toutes ses données définitivement ?",
+    "confirm.resolveFlagged":"Résoudre le document signalé ? L'auteur perdra 7 jetons et chaque personne l'ayant débloqué sera remboursée d'1 jeton.",
+    "confirm.deleteBounty":"Supprimer cette demande définitivement ?",
+    "meta.title":"AntiTajwih | 📚 Cours, Examens & Résumés pour Prépas & Université",
+    "aria.menu":"Menu","aria.toggleTheme":"Changer le thème","aria.toggleLanguage":"Changer la langue","aria.uploadContent":"Publier du contenu",
+    "error.authRequired":"Veuillez vous connecter pour continuer.","error.invalidCredentials":"Identifiant/email ou mot de passe invalide.",
+    "error.banned":"Votre compte a été banni.","error.mustUnlock":"Vous devez d'abord débloquer ce document.",
+    "error.docNotFound":"Document introuvable.","error.userNotFound":"Utilisateur introuvable.","error.bountyNotFound":"Demande introuvable.",
+    "error.bountySettled":"Cette demande est déjà résolue.","error.cantSelfReportBounty":"Vous ne pouvez pas signaler votre propre demande.",
+    "error.alreadyReportedBounty":"Vous avez déjà signalé cette demande.","error.onlyAuthorDelete":"Seul l'auteur peut supprimer ce document.",
+    "error.onlyAuthorAccept":"Seul l'auteur peut accepter une réponse.","error.onlyAuthorOrAdminDelete":"Seul l'auteur ou un admin peut supprimer.",
+    "error.usernameTaken":"Nom d'utilisateur déjà pris.","error.wrongPassword":"Mot de passe actuel incorrect.",
+    "error.allFields":"Veuillez remplir tous les champs.","error.jpgOnly":"Seules les images JPG sont autorisées.",
+    "error.alreadyApproved":"Le document est déjà approuvé.","error.cannotBanAdmin":"Vous ne pouvez pas bannir un autre admin.",
+    "error.emailLimit":"Cet email possède déjà 3 comptes.","error.emailBlocked":"Cet email est bloqué.",
+    "error.registrationBlocked":"Inscription bloquée.","error.accountCreateFailed":"Échec de la création du compte.",
+    "error.registrationFailed":"Échec de l'inscription.","error.verifySendFailed":"Échec de l'envoi de l'email de vérification.",
+    "error.googleAuthFailed":"Échec de l'authentification Google.","error.invalidGoogleToken":"Jeton Google invalide.",
+    "error.emailVerifyUnavailable":"La vérification par email n'est pas disponible.",
+    "error.tooManyRequests":"Trop de requêtes. Veuillez ralentir.","error.tooManyLogin":"Trop de tentatives de connexion. Réessayez plus tard.",
+    "error.tooManyRegister":"Trop d'inscriptions depuis cette IP.","error.tooManyBounty":"Trop d'actions. Veuillez ralentir.",
+    "account.balance":"Solde disponible :","account.totalUploads":"Publications totales :",
+    "account.profileVisits":"Visites du profil :","account.filesDownloaded":"Fichiers téléchargés :",
+    "account.upvotesReceived":"Total des votes positifs :","account.downvotesReceived":"Total des votes négatifs :",
+    "account.newUsernamePlaceholder":"Nouveau pseudo","account.currentPasswordPlaceholder":"Mot de passe actuel","account.newPasswordPlaceholder":"Nouveau mot de passe",
   },
   AR: {
     "lang.en":"EN","lang.fr":"FR","lang.ar":"AR",
@@ -349,6 +454,62 @@ window.translations = {
     "toast.deleteConfirm":"حذف هذه الوثيقة نهائياً؟",
     "toast.deleteAllConfirm":"حذف جميع وثائق هذا المستخدم؟",    "toast.verifyEmail":"يرجى التحقق من بريدك الإلكتروني أولاً.","toast.verifyEmailSent":"تم إرسال بريد التحقق. تفقد صندوق الوارد.",
     "misc.tokens":"نقاط","misc.documents":"وثائق","misc.uploads":"منشورات","misc.reviews":"مراجعات",
+    "section.savedEmpty":"لم تحفظ أو تفتح أي وثائق بعد.",
+    "section.uploadsEmpty":"شارك ملاحظاتك لتربح نقاطاً.",
+    "section.noDocs":"لا توجد وثائق بعد.","section.noContributors":"لا توجد مساهمات هذا الأسبوع.",
+    "section.contributors":"المساهمون",
+    "nav.greeting":"مرحباً {user}",
+    "auth.identityGateway":"بوابة الهوية",
+    "auth.emailOnlyPlaceholder":"name@example.com",
+    "verify.title":"التحقق","verify.heading":"📧 تحقق من بريدك الإلكتروني",
+    "verify.sentTo":"تم إرسال بريد تحقق إلى",
+    "verify.clickLink":"انقر على الرابط في البريد لتفعيل حسابك.",
+    "verify.notReceived":"لم تستلمه؟ تحقق من البريد المزعج أو أعد الإرسال أدناه.",
+    "verify.resend":"إعادة إرسال التحقق",
+    "upload.multiHint":"(اختر ملف PDF واحداً أو أكثر لتربح 5 نقاط لكل وثيقة)",
+    "upload.docTitlePlaceholder":"مثال: ملخص الاختبار",
+    "upload.subjectPlaceholder":"مثال: الكيمياء العضوية",
+    "help.topicPlaceholder":"مثال: الجبر الخطي",
+    "help.summaryPlaceholder":"مثال: خطأ في حساب المتجهات الذاتية",
+    "course.courseNamePlaceholder":"مثال: الجبر الخطي",
+    "course.detailsPlaceholder":"مثال: ملاحظات المحاضرات، تمارين، حلول الامتحانات...",
+    "author.placeholderName":"الناشر","author.thisAuthor":"هذا الناشر",
+    "admin.emailLabel":"البريد:","admin.passwordLabel":"كلمة المرور:","admin.show":"عرض","admin.errorLabel":"خطأ",
+    "misc.noFile":"لا يوجد ملف",
+    "toast.fileTooLarge":"الملف كبير جداً. الحد الأقصى 25 ميغابايت.",
+    "toast.googleNotConfigured":"تسجيل الدخول عبر Google غير مُفعّل",
+    "toast.googleFailed":"فشل تسجيل الدخول عبر Google: {error}",
+    "toast.googleCompleteSignup":"اختر اسم مستخدم وكلمة مرور لإكمال التسجيل",
+    "toast.errorPrefix":"خطأ: {message}",
+    "toast.adminAccountDeleted":"تم حذف الحساب.",
+    "toast.profileLoadError":"فشل تحميل الملف الشخصي.",
+    "loading.saving":"⏳ جارٍ الحفظ...","loading.accepting":"جارٍ القبول...","loading.uploading":"⏳ جارٍ الرفع...",
+    "loading.posting":"⏳ جارٍ النشر...","loading.sending":"⏳ جارٍ الإرسال...","loading.processing":"⏳ جارٍ المعالجة...",
+    "confirm.deleteAccount":"حذف حساب \"{user}\" وكل بياناته نهائياً؟",
+    "confirm.resolveFlagged":"حل الوثيقة المُبلغ عنها؟ سيفقد الناشر 7 نقاط وسيُعاد لكل من فتحها نقطة واحدة.",
+    "confirm.deleteBounty":"حذف هذا الطلب نهائياً؟",
+    "meta.title":"AntiTajwih | 📚 دروس وامتحانات وملخصات للتحضير والجامعة",
+    "aria.menu":"القائمة","aria.toggleTheme":"تبديل السمة","aria.toggleLanguage":"تبديل اللغة","aria.uploadContent":"رفع محتوى",
+    "error.authRequired":"يرجى تسجيل الدخول للمتابعة.","error.invalidCredentials":"اسم المستخدم/البريد أو كلمة المرور غير صحيحة.",
+    "error.banned":"تم حظر حسابك.","error.mustUnlock":"يجب فتح هذه الوثيقة أولاً.",
+    "error.docNotFound":"الوثيقة غير موجودة.","error.userNotFound":"المستخدم غير موجود.","error.bountyNotFound":"الطلب غير موجود.",
+    "error.bountySettled":"تمت تسوية هذا الطلب بالفعل.","error.cantSelfReportBounty":"لا يمكنك الإبلاغ عن طلبك الخاص.",
+    "error.alreadyReportedBounty":"لقد أبلغت عن هذا الطلب بالفعل.","error.onlyAuthorDelete":"فقط الناشر يمكنه حذف هذه الوثيقة.",
+    "error.onlyAuthorAccept":"فقط الناشر يمكنه قبول إجابة.","error.onlyAuthorOrAdminDelete":"فقط الناشر أو المسؤول يمكنه الحذف.",
+    "error.usernameTaken":"اسم المستخدم مستخدم بالفعل.","error.wrongPassword":"كلمة المرور الحالية غير صحيحة.",
+    "error.allFields":"يرجى ملء جميع الحقول.","error.jpgOnly":"يُسمح بصور JPG فقط.",
+    "error.alreadyApproved":"الوثيقة معتمدة بالفعل.","error.cannotBanAdmin":"لا يمكنك حظر مسؤول آخر.",
+    "error.emailLimit":"هذا البريد لديه 3 حسابات بالفعل.","error.emailBlocked":"هذا البريد محظور.",
+    "error.registrationBlocked":"التسجيل محظور.","error.accountCreateFailed":"فشل إنشاء الحساب.",
+    "error.registrationFailed":"فشل التسجيل.","error.verifySendFailed":"فشل إرسال بريد التحقق.",
+    "error.googleAuthFailed":"فشل المصادقة عبر Google.","error.invalidGoogleToken":"رمز Google غير صالح.",
+    "error.emailVerifyUnavailable":"التحقق بالبريد الإلكتروني غير متاح.",
+    "error.tooManyRequests":"طلبات كثيرة جداً. يرجى التمهّل.","error.tooManyLogin":"محاولات دخول كثيرة. حاول لاحقاً.",
+    "error.tooManyRegister":"تسجيلات كثيرة من هذا العنوان.","error.tooManyBounty":"إجراءات كثيرة. يرجى التمهّل.",
+    "account.balance":"الرصيد المتاح :","account.totalUploads":"إجمالي المنشورات :",
+    "account.profileVisits":"زيارات الملف الشخصي :","account.filesDownloaded":"الملفات المُحمّلة :",
+    "account.upvotesReceived":"إجمالي التصويتات الإيجابية :","account.downvotesReceived":"إجمالي التصويتات السلبية :",
+    "account.newUsernamePlaceholder":"اسم المستخدم الجديد","account.currentPasswordPlaceholder":"كلمة المرور الحالية","account.newPasswordPlaceholder":"كلمة المرور الجديدة",
   }
 };
 
@@ -373,11 +534,66 @@ function translatePage() {
   document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
     el.placeholder = t(el.dataset.i18nPlaceholder);
   });
+  document.querySelectorAll('[data-i18n-aria-label]').forEach(el => {
+    el.setAttribute('aria-label', t(el.dataset.i18nAriaLabel));
+  });
+  document.title = t('meta.title');
   document.documentElement.dir = window.currentLang === 'AR' ? 'rtl' : 'ltr';
   document.documentElement.lang = window.currentLang.toLowerCase();
   const btn = document.getElementById('lang-toggle-btn');
   if (btn) btn.textContent = t('lang.' + window.currentLang.toLowerCase());
   populateFilterSelects();
+}
+
+// Map exact English server responses to translation keys so toasts follow the UI language.
+const SERVER_ERROR_KEYS = {
+  "Authentication required.": "error.authRequired",
+  "Invalid username/email or password.": "error.invalidCredentials",
+  "Your account has been banned.": "error.banned",
+  "You must unlock this document first.": "error.mustUnlock",
+  "Document not found.": "error.docNotFound",
+  "User not found.": "error.userNotFound",
+  "Bounty not found.": "error.bountyNotFound",
+  "This bounty is already settled.": "error.bountySettled",
+  "Bounty already settled.": "error.bountySettled",
+  "You cannot report your own bounty.": "error.cantSelfReportBounty",
+  "You cannot report your own document.": "report.cantSelfReport",
+  "You have already reported this bounty.": "error.alreadyReportedBounty",
+  "You have already reported this document.": "report.alreadyReported",
+  "You cannot answer your own bounty.": "toast.noSelfBounty",
+  "Only the author can delete this document.": "error.onlyAuthorDelete",
+  "Only the bounty author can accept an answer.": "error.onlyAuthorAccept",
+  "Only the author or admin can delete.": "error.onlyAuthorOrAdminDelete",
+  "Username already taken.": "error.usernameTaken",
+  "Username already registered.": "error.usernameTaken",
+  "Current password is incorrect.": "error.wrongPassword",
+  "New username required.": "toast.enterUsername",
+  "All fields required.": "error.allFields",
+  "JPG file is required.": "error.jpgOnly",
+  "Only JPG images are allowed.": "error.jpgOnly",
+  "PDF file is required.": "toast.selectPdf",
+  "Insufficient tokens.": "toast.insufficientTokens",
+  "Already approved.": "error.alreadyApproved",
+  "Cannot ban another admin.": "error.cannotBanAdmin",
+  "This email already has 3 accounts.": "error.emailLimit",
+  "This email is blocked.": "error.emailBlocked",
+  "Registration blocked.": "error.registrationBlocked",
+  "Failed to create account.": "error.accountCreateFailed",
+  "Registration failed.": "error.registrationFailed",
+  "Failed to send verification email.": "error.verifySendFailed",
+  "Google authentication failed.": "error.googleAuthFailed",
+  "Invalid Google token.": "error.invalidGoogleToken",
+  "Email verification not available.": "error.emailVerifyUnavailable",
+  "Too many requests, slow down.": "error.tooManyRequests",
+  "Too many login attempts.": "error.tooManyLogin",
+  "Too many registrations from this IP.": "error.tooManyRegister",
+  "Too many bounty actions.": "error.tooManyBounty"
+};
+function localizeServerMessage(message) {
+  if (typeof message !== 'string') return message;
+  if (SERVER_ERROR_KEYS[message]) return t(SERVER_ERROR_KEYS[message]);
+  if (/^Username '.*' is already taken\.$/.test(message)) return t('error.usernameTaken');
+  return message;
 }
 
 const FILTER_OPTIONS = {
@@ -526,7 +742,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     async function loadVaultData() {
         try {
             if (state.user) {
-                if (navAuthBtn) navAuthBtn.innerText = `Hi, ${state.user}`;
+                if (navAuthBtn) navAuthBtn.innerText = t('nav.greeting', { user: state.user });
                 const profileHeader = document.querySelector('.account-user-name');
                 if (profileHeader) profileHeader.innerText = state.user;
             }
@@ -653,7 +869,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         toast.className = `toast toast-${type}`;
 
         // Prefix is now included in translated message, no separate prefix needed
-        toast.innerText = message;
+        toast.innerText = localizeServerMessage(message);
         container.appendChild(toast);
 
         setTimeout(() => {
@@ -783,7 +999,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 pendingDiv.innerHTML = pendingDocs.map(d => `
                     <div class="admin-user-row" style="flex-wrap:wrap;">
                         <span><strong>${d.title}</strong> ${t('card.by')} ${d.author}</span>
-                        <span>${d.filiere || ''} ${d.niveau || ''} ${d.matiere || ''} ${d.type || ''}</span>
+                        <span>${tagLabel(d.filiere)} ${tagLabel(d.niveau)} ${tagLabel(d.matiere)} ${tagLabel(d.type)}</span>
                         <div class="admin-user-actions">
                             <button class="unlock-action-btn admin-approve-btn" data-docid="${d.id}" style="background:green;">${t('admin.approve')}</button>
                             <button class="unlock-action-btn admin-reject-pending-btn" data-docid="${d.id}" style="background:#dc3545;">${t('admin.reject')}</button>
@@ -826,8 +1042,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <span><strong>${u.username}</strong> ${u.admin ? '👑' : ''} ${u.banned ? '🚫 ' + t('admin.ban') : ''}</span>
                     <span>${t('misc.tokens')}: ${u.tokens}</span>
                     <span>${t('misc.uploads')}: ${u.uploadsCount}</span>
-                    <span>Email: ${u.email || '—'}</span>
-                    <span style="font-family:monospace; font-size:12px; color:var(--text-main); opacity:0.7;">Pass: <span id="pass-${u.username}"><button class="unlock-action-btn admin-show-pass-btn" data-user="${u.username}" style="font-size:11px;padding:2px 8px;">Show</button></span></span>
+                    <span>${t('admin.emailLabel')} ${u.email || '—'}</span>
+                    <span style="font-family:monospace; font-size:12px; color:var(--text-main); opacity:0.7;">${t('admin.passwordLabel')} <span id="pass-${u.username}"><button class="unlock-action-btn admin-show-pass-btn" data-user="${u.username}" style="font-size:11px;padding:2px 8px;">${t('admin.show')}</button></span></span>
                     <div class="admin-user-actions">
                         <input type="number" class="admin-token-input" id="token-input-${u.username}" value="0" style="width:70px;">
                         <button class="unlock-action-btn admin-token-btn" data-user="${u.username}">${t('admin.adjust')}</button>
@@ -870,7 +1086,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             usersDiv.querySelectorAll('.admin-delete-docs-btn').forEach(btn => {
                 btn.addEventListener('click', async () => {
-                    if (!confirm('Delete all documents for this user?')) return;
+                    if (!confirm(t('toast.deleteAllConfirm'))) return;
                     const targetUser = btn.dataset.user;
                     try {
                         const res = await fetch(`${API_URL}/admin/users/${encodeURIComponent(targetUser)}/documents?user=${encodeURIComponent(state.user)}`, { method: 'DELETE' });
@@ -886,14 +1102,14 @@ document.addEventListener('DOMContentLoaded', async () => {
             usersDiv.querySelectorAll('.admin-delete-account-btn').forEach(btn => {
                 btn.addEventListener('click', async () => {
                     const targetUser = btn.dataset.user;
-                    if (!confirm(`Delete account "${targetUser}" and all their data permanently?`)) return;
+                    if (!confirm(t('confirm.deleteAccount', { user: targetUser }))) return;
                     const res = await fetch(`${API_URL}/admin/users/delete`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ user: state.user, targetUser })
                     });
                     const data = await res.json();
-                    showToast(data.success ? 'Account deleted.' : data.error || t('toast.networkError'), data.success ? 'success' : 'error');
+                    showToast(data.success ? t('toast.adminAccountDeleted') : data.error || t('toast.networkError'), data.success ? 'success' : 'error');
                     loadAdminPanel();
                 });
             });
@@ -909,7 +1125,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     });
                     const data = await res.json();
                     const span = document.getElementById(`pass-${targetUser}`);
-                    if (span) span.textContent = data.password || 'Error';
+                    if (span) span.textContent = data.password || t('admin.errorLabel');
                 });
             });
 
@@ -929,7 +1145,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <div class="admin-user-row" style="flex-wrap:wrap; border-left: 4px solid #dc3545;">
                         <span><strong>${d.title}</strong> ${t('card.by')} ${d.author}</span>
                         <span>${d.reportCount} ${t('admin.flaggedDocCount')}</span>
-                        <span>${d.filiere || ''} ${d.niveau || ''} ${d.matiere || ''} ${d.type || ''}</span>
+                        <span>${tagLabel(d.filiere)} ${tagLabel(d.niveau)} ${tagLabel(d.matiere)} ${tagLabel(d.type)}</span>
                         <div class="admin-user-actions">
                             <button class="unlock-action-btn admin-resolve-flagged-btn" data-docid="${d.id}" style="background:#dc3545;">${t('admin.resolve')}</button>
                         </div>
@@ -938,7 +1154,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 flaggedDocsDiv.querySelectorAll('.admin-resolve-flagged-btn').forEach(btn => {
                     btn.addEventListener('click', async () => {
-                        if (!confirm('Resolve flagged doc? Author will lose 7 tokens, unlockers refunded 1 each.')) return;
+                        if (!confirm(t('confirm.resolveFlagged'))) return;
                         const docId = btn.dataset.docid;
                         btn.disabled = true; btn.innerText = t('admin.resolve') + '...';
                         try {
@@ -1139,6 +1355,24 @@ document.addEventListener('DOMContentLoaded', async () => {
         return html;
     }
 
+    // Known curriculum values are stored in French; translate them for display.
+    const TAG_I18N = {
+        '1ère': 'filter.niveau.1ere', '2ème': 'filter.niveau.2eme',
+        'Analyse': 'filter.matiere.analyse', 'Algèbre': 'filter.matiere.algebre',
+        'MSI': 'filter.matiere.msi', 'Auto': 'filter.matiere.auto',
+        'CM': 'filter.matiere.cm', 'FM': 'filter.matiere.fm',
+        'Physique': 'filter.matiere.physique', 'Chimie': 'filter.matiere.chimie',
+        'Informatique': 'filter.matiere.informatique', 'Français': 'filter.matiere.francais',
+        'Anglais': 'filter.matiere.anglais',
+        'DS': 'filter.type.ds', 'Examen': 'filter.type.examen',
+        'Série': 'filter.type.serie', 'Cours': 'filter.type.cours'
+    };
+    function tagLabel(value) {
+        if (!value) return '';
+        const key = TAG_I18N[String(value).trim()];
+        return key ? t(key) : value;
+    }
+
     function renderDocuments(documents, targetSelector) {
         if (!targetSelector && documents) recomputeTopDocIds(documents);
         const targetContainer = targetSelector ? document.querySelector(targetSelector) : document.getElementById('primary-feed-target');
@@ -1152,8 +1386,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         const placeholderSaved = document.getElementById('no-saved-placeholder');
 
         if (targetContainer) targetContainer.innerHTML = '';
-        if (myUploadsSection) myUploadsSection.innerHTML = '';
-        if (savedContainer) savedContainer.innerHTML = '';
+        // Keep the empty-state placeholders; only remove previously rendered cards.
+        if (myUploadsSection) myUploadsSection.querySelectorAll('.doc-card').forEach(el => el.remove());
+        if (savedContainer) savedContainer.querySelectorAll('.doc-card').forEach(el => el.remove());
 
         let hasUploads = false;
         let hasSaved = false;
@@ -1197,7 +1432,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 </div>
                 <h3 class="doc-title">${esc(doc.title)}</h3>
                 <p class="doc-author">${t('card.by')} <a href="#" class="author-link" data-author="${esc(doc.author)}">${esc(doc.author)}</a> • ${renderStars(doc.avgRating)} ${doc.avgRating ? doc.avgRating.toFixed(1) + '/5 (' + doc.comments.length + ' ' + t('card.reviews') + ')' : t('card.noReviews')}</p>
-                <div class="doc-tags">${doc.filiere ? `<span class="tag tag-filiere">${esc(doc.filiere)}</span>` : ''}${doc.niveau ? `<span class="tag tag-niveau">${esc(doc.niveau)}</span>` : ''}${doc.matiere ? `<span class="tag tag-matiere">${esc(doc.matiere)}</span>` : ''}${doc.type ? `<span class="tag tag-type">${esc(doc.type)}</span>` : ''}</div>
+                <div class="doc-tags">${doc.filiere ? `<span class="tag tag-filiere">${esc(tagLabel(doc.filiere))}</span>` : ''}${doc.niveau ? `<span class="tag tag-niveau">${esc(tagLabel(doc.niveau))}</span>` : ''}${doc.matiere ? `<span class="tag tag-matiere">${esc(tagLabel(doc.matiere))}</span>` : ''}${doc.type ? `<span class="tag tag-type">${esc(tagLabel(doc.type))}</span>` : ''}</div>
                 <button class="toggle-comments-btn">${t('card.viewReviews', {count: doc.comments ? doc.comments.length : 0})}</button>
                 <div class="card-comments-tray hidden">
                     <div class="comments-list">
@@ -1321,6 +1556,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const ticketCard = document.createElement('div');
             ticketCard.className = 'help-ticket-card';
             ticketCard.dataset.id = bounty.id;
+            ticketCard.dataset.author = bounty.author || '';
 
             const isAuthor = state.user && bounty.author === state.user;
 
@@ -1331,12 +1567,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                 </div>
                 <h3 class="ticket-title">${esc(bounty.title)}</h3>
                 <p class="ticket-desc">${esc(bounty.desc)}</p>
-                <div class="doc-tags">${bounty.filiere ? `<span class="tag tag-filiere">${esc(bounty.filiere)}</span>` : ''}${bounty.niveau ? `<span class="tag tag-niveau">${esc(bounty.niveau)}</span>` : ''}${bounty.matiere ? `<span class="tag tag-matiere">${esc(bounty.matiere)}</span>` : ''}</div>
+                <div class="doc-tags">${bounty.filiere ? `<span class="tag tag-filiere">${esc(tagLabel(bounty.filiere))}</span>` : ''}${bounty.niveau ? `<span class="tag tag-niveau">${esc(tagLabel(bounty.niveau))}</span>` : ''}${bounty.matiere ? `<span class="tag tag-matiere">${esc(tagLabel(bounty.matiere))}</span>` : ''}</div>
                 <div class="ticket-answers-list">
                     ${bounty.answers ? bounty.answers.map(ans => `
                         <div class="comment-item" style="padding: 12px; background: var(--bg-tray); border-left: 3px solid ${ans.winner ? 'green' : 'var(--glow-secondary)'}; margin-top: 10px;${ans.winner ? ' border-left-width: 5px;' : ''}">
                             <strong>${esc(ans.user)}:</strong> ${esc(ans.text)}
-                            <div style="font-size:12px; margin-top:6px; color:var(--text-main); font-weight:500;">${t('bounty.sharedAnswer')} ${ans.fileName && ans.fileName.startsWith('http') ? `<a href="${ans.fileName}" target="_blank" style="color:var(--glow-color); text-decoration:underline;">${esc(ans.fileName.split('/').pop())}</a>` : `<span style="color:var(--glow-color);">${esc(ans.fileName) || 'No file'}</span>`}</div>
+                            <div style="font-size:12px; margin-top:6px; color:var(--text-main); font-weight:500;">${t('bounty.sharedAnswer')} ${ans.fileName && ans.fileName.startsWith('http') ? `<a href="${ans.fileName}" target="_blank" style="color:var(--glow-color); text-decoration:underline;">${esc(ans.fileName.split('/').pop())}</a>` : `<span style="color:var(--glow-color);">${esc(ans.fileName) || t('misc.noFile')}</span>`}</div>
                             ${ans.winner ? `<span style="color:green; font-size:12px; display:block; margin-top:6px; font-weight:700;">${t('bounty.bestAnswer')}</span>` : ''}
                             ${!bounty.settled && isAuthor ? `<button class="accept-answer-btn unlock-action-btn" data-answer-id="${esc(ans.id)}" style="margin-top:8px; width:100%;">${t('bounty.selectBest')}</button>` : ''}
                         </div>
@@ -1378,7 +1614,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const target = document.getElementById('top-contributors-target');
         if (!target) return;
         if (!contributors || contributors.length === 0) {
-            target.innerHTML = `<p class="empty-state-notice" data-i18n="section.noContributors">${t('section.noContributors') || 'No contributors yet.'}</p>`;
+            target.innerHTML = `<p class="empty-state-notice" data-i18n="section.noContributors">${t('section.noContributors')}</p>`;
             return;
         }
         target.innerHTML = `<div class="contributors-list">${contributors.map((c, i) => `
@@ -1519,7 +1755,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const workingUser = state.user;
                 const originalText = saveOrSendBtn.innerText;
                 saveOrSendBtn.disabled = true;
-                saveOrSendBtn.innerText = '⏳ Saving...';
+                saveOrSendBtn.innerText = t('loading.saving');
 
                 try {
                     const res = await fetch(`${API_URL}/documents/comment`, {
@@ -1588,7 +1824,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (deleteBtn) {
             deleteBtn.addEventListener('click', async () => {
                 if (!state.user) return;
-                if (!confirm('Delete this document permanently?')) return;
+                if (!confirm(t('toast.deleteConfirm'))) return;
                 try {
                     const url = state.admin
                         ? `${API_URL}/admin/documents/${docId}?user=${encodeURIComponent(state.user)}`
@@ -1621,8 +1857,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                     return;
                 }
 
-            const authorName = ticket.querySelector('.ticket-user').innerText.replace('By: ', '').trim();
-            if (authorName === 'You' || authorName === state.user) {
+            const authorName = ticket.dataset.author || '';
+            if (authorName === state.user) {
                     showToast(t('toast.noSelfBounty'), "error");
                     return;
                 }
@@ -1637,7 +1873,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             btn.addEventListener('click', async () => {
                 if (!state.user) return;
                 btn.disabled = true;
-                btn.textContent = 'Accepting...';
+                btn.textContent = t('loading.accepting');
                 const answerId = btn.dataset.answerId;
                 const bountyId = ticket.dataset.id;
                 try {
@@ -1657,7 +1893,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     }
                 } catch (err) {
                     console.error('Accept error:', err);
-                    showToast("Error: " + err.message, "error");
+                    showToast(t('toast.errorPrefix', { message: err.message }), "error");
                 }
             });
         });
@@ -1682,7 +1918,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (deleteBtn) {
             deleteBtn.addEventListener('click', async () => {
                 if (!state.user) return;
-                if (!confirm('Delete this request permanently?')) return;
+                if (!confirm(t('confirm.deleteBounty'))) return;
                 const bountyId = ticket.dataset.id;
                 try {
                     const res = await fetch(`${API_URL}/bounties/delete`, {
@@ -1726,13 +1962,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                 return;
             }
             if (file.size > 25 * 1024 * 1024) {
-                showToast('File too large. Maximum 25 MB.', "error");
+                showToast(t('toast.fileTooLarge'), "error");
                 return;
             }
 
             if (uploadSubmitBtn) {
                 uploadSubmitBtn.disabled = true;
-                uploadSubmitBtn.innerText = '⏳ Uploading...';
+                uploadSubmitBtn.innerText = t('loading.uploading');
             }
 
             const progressWrap = document.getElementById('upload-progress-wrap');
@@ -1820,7 +2056,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             if (helpSubmitBtn) {
                 helpSubmitBtn.disabled = true;
-                helpSubmitBtn.innerText = '⏳ Posting...';
+                helpSubmitBtn.innerText = t('loading.posting');
             }
 
             const hSubject = document.getElementById('form-help-subject').value;
@@ -1889,7 +2125,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             if (courseSubmitBtn) {
                 courseSubmitBtn.disabled = true;
-                courseSubmitBtn.innerText = '⏳ Posting...';
+                courseSubmitBtn.innerText = t('loading.posting');
             }
 
             const cSubject = document.getElementById('form-course-subject').value;
@@ -1948,7 +2184,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             if (answerSubmitBtn) {
                 answerSubmitBtn.disabled = true;
-                answerSubmitBtn.innerText = '⏳ Sending...';
+                answerSubmitBtn.innerText = t('loading.sending');
             }
 
             const answerDesc = document.getElementById('form-answer-desc').value;
@@ -2008,7 +2244,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             if (reportSubmitBtn) {
                 reportSubmitBtn.disabled = true;
-                reportSubmitBtn.innerText = '⏳ Sending...';
+                reportSubmitBtn.innerText = t('loading.sending');
             }
 
             const reason = document.getElementById('report-reason').value;
@@ -2174,7 +2410,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             if (authSubmitBtn) {
                 authSubmitBtn.disabled = true;
-                authSubmitBtn.innerText = '⏳ Processing...';
+                authSubmitBtn.innerText = t('loading.processing');
             }
 
             const rawValue = document.getElementById('form-auth-input').value;
@@ -2208,7 +2444,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 state.user = loggedInName;
                 localStorage.setItem('p2p-vault-user', loggedInName);
 
-                if (navAuthBtn) navAuthBtn.innerText = `Hi, ${loggedInName}`;
+                if (navAuthBtn) navAuthBtn.innerText = t('nav.greeting', { user: loggedInName });
 
                 const profileHeader = document.querySelector('.account-user-name');
                 if (profileHeader) profileHeader.innerText = loggedInName;
@@ -2250,7 +2486,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const googleBtn = document.getElementById('google-signin-btn');
     if (googleBtn) {
       googleBtn.addEventListener('click', () => {
-        if (!gisClientId) { showToast('Google sign-in not configured', 'error'); return; }
+        if (!gisClientId) { showToast(t('toast.googleNotConfigured'), 'error'); return; }
         const callbackUrl = window.location.origin + '/api/auth/google/callback';
         const url = 'https://accounts.google.com/o/oauth2/v2/auth?' +
           'client_id=' + encodeURIComponent(gisClientId) +
@@ -2266,7 +2502,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const googleError = urlParams.get('google_error');
     const googleAuth = urlParams.get('google_auth');
     if (googleError) {
-      showToast('Google sign-in failed: ' + googleError, 'error');
+      showToast(t('toast.googleFailed', { error: googleError }), 'error');
       window.history.replaceState({}, '', window.location.pathname);
     }
     if (googleAuth && !state.user) {
@@ -2278,7 +2514,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           state.avatar_url = d.avatar_url;
           state.tokens = d.tokens || 0;
           localStorage.setItem('p2p-vault-user', d.user);
-          if (navAuthBtn) navAuthBtn.innerText = `Hi, ${d.user}`;
+          if (navAuthBtn) navAuthBtn.innerText = t('nav.greeting', { user: d.user });
           const profileHeader = document.querySelector('.account-user-name');
           if (profileHeader) profileHeader.innerText = d.user;
           showToast(t('toast.loggedIn', {user: d.user}), 'info');
@@ -2294,7 +2530,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('form-auth-email').value = googleEmail;
         document.getElementById('form-auth-email').setAttribute('readonly', true);
         authModal.classList.add('open');
-        showToast('Choose a username and password to complete sign-up', 'info');
+        showToast(t('toast.googleCompleteSignup'), 'info');
       }, 100);
     }
 
@@ -2306,7 +2542,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             if (navAuthBtn) navAuthBtn.innerText = t('nav.signIn');
             const profileHeader = document.querySelector('.account-user-name');
-            if (profileHeader) profileHeader.innerText = "Anonymous Student";
+            if (profileHeader) profileHeader.innerText = t('account.anonymous');
             showToast(t('toast.loggedOut'), "info");
 
             loadVaultData();
@@ -2350,7 +2586,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (data.success) {
             state.user = data.username;
             localStorage.setItem('p2p-vault-user', data.username);
-            if (navAuthBtn) navAuthBtn.innerText = `Hi, ${data.username}`;
+            if (navAuthBtn) navAuthBtn.innerText = t('nav.greeting', { user: data.username });
             document.querySelector('.account-user-name').innerText = data.username;
             document.getElementById('account-new-username').value = '';
             showToast(t('toast.usernameChanged'), "success");
@@ -2432,7 +2668,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     </div>
                     <h3 class="doc-title">${esc(doc.title)}</h3>
                     <p class="doc-author">${t('card.by')} ${esc(doc.author)} • ${renderStars(doc.avgRating)} ${doc.avgRating ? doc.avgRating.toFixed(1) + '/5 (' + doc.comments.length + ' ' + t('card.reviews') + ')' : t('card.noReviews')}</p>
-                    <div class="doc-tags">${doc.filiere ? `<span class="tag tag-filiere">${esc(doc.filiere)}</span>` : ''}${doc.niveau ? `<span class="tag tag-niveau">${esc(doc.niveau)}</span>` : ''}${doc.matiere ? `<span class="tag tag-matiere">${esc(doc.matiere)}</span>` : ''}${doc.type ? `<span class="tag tag-type">${esc(doc.type)}</span>` : ''}</div>
+                    <div class="doc-tags">${doc.filiere ? `<span class="tag tag-filiere">${esc(tagLabel(doc.filiere))}</span>` : ''}${doc.niveau ? `<span class="tag tag-niveau">${esc(tagLabel(doc.niveau))}</span>` : ''}${doc.matiere ? `<span class="tag tag-matiere">${esc(tagLabel(doc.matiere))}</span>` : ''}${doc.type ? `<span class="tag tag-type">${esc(tagLabel(doc.type))}</span>` : ''}</div>
                     <button class="toggle-comments-btn">${t('card.viewReviews', {count: doc.comments ? doc.comments.length : 0})}</button>
                     <div class="card-comments-tray hidden">
                         <div class="comments-list">
@@ -2487,7 +2723,7 @@ ${!isDocLockedForSession && state.user && doc.author !== state.user ? `<button c
             if (opts.restoreScroll) restoreScroll('author-view');
             else window.scrollTo(0, 0);
         } catch {
-            showToast(t('toast.loadError'), "error");
+            showToast(t('toast.profileLoadError'), "error");
         }
     }
 
