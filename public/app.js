@@ -702,6 +702,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     let topDocIds = [];
     let lastVaultSignature = null;
     let forceVaultRender = false;
+    let lastVaultData = null;
+    let vaultLoadSeq = 0;
     const API_URL = window.location.origin + '/api';
 
     // Cheap fingerprint of the data the UI renders. Lets periodic polling skip
@@ -739,7 +741,27 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function esc(str) { return String(str).replace(/[&<>"']/g, function(m) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; }); }
 
+    function renderVault(data) {
+        if (!data) return;
+        lastVaultData = data;
+        if (data.documents) {
+            // Compute top contributors by net upvotes across all docs
+            const voteMap = {};
+            for (const d of data.documents) {
+                if (!d.author) continue;
+                voteMap[d.author] = (voteMap[d.author] || 0) + (d.score || 0);
+            }
+            const sorted = Object.entries(voteMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
+            renderTopContributors(sorted.map(([user, net]) => ({ user, net })));
+            renderDocuments(data.documents);
+        }
+        if (data.bounties) {
+            renderBounties(data.bounties);
+        }
+    }
+
     async function loadVaultData() {
+        const seq = ++vaultLoadSeq;
         try {
             if (state.user) {
                 if (navAuthBtn) navAuthBtn.innerText = t('nav.greeting', { user: state.user });
@@ -750,6 +772,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             const response = await fetch(`${API_URL}/vault-data`);
             if (!response.ok) throw new Error("Server communication degradation.");
             const data = await response.json();
+            // A newer request started while this one was in flight; drop the stale response
+            // so rapid language switches can't clobber the current render.
+            if (seq !== vaultLoadSeq) return;
 
             state.tokens = data.state.tokens;
             state.uploadsCount = data.state.uploadsCount;
@@ -789,20 +814,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             lastVaultSignature = signature;
             forceVaultRender = false;
 
-            if (shouldRender && data.documents) {
-                // Compute top contributors by net upvotes across all docs
-                const voteMap = {};
-                for (const d of data.documents) {
-                    if (!d.author) continue;
-                    voteMap[d.author] = (voteMap[d.author] || 0) + (d.score || 0);
-                }
-                const sorted = Object.entries(voteMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
-                renderTopContributors(sorted.map(([user, net]) => ({ user, net })));
-                renderDocuments(data.documents);
-            }
-            if (shouldRender && data.bounties) {
-                renderBounties(data.bounties);
-            }
+            if (shouldRender) renderVault(data);
         } catch (err) {
             showToast(t('toast.syncFailed'), "error");
         }
@@ -2810,7 +2822,9 @@ ${!isDocLockedForSession && state.user && doc.author !== state.user ? `<button c
             window.currentLang = langs[(idx + 1) % langs.length];
             localStorage.setItem('p2p-lang', window.currentLang);
             translatePage();
-            forceVaultRender = true;
+            // Re-render immediately from the last snapshot so cards/tags switch
+            // language without waiting for the network round-trip.
+            renderVault(lastVaultData);
             showToast(t('toast.langChanged', {lang: t('lang.' + window.currentLang.toLowerCase())}), 'info');
             loadVaultData();
         });
