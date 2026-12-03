@@ -277,7 +277,8 @@ app.get('/api/config', (req, res) => {
     smtpConfigured: emailConfigured,
     smtpProvider: mailerSendToken ? 'mailersend' : resendApiKey ? 'resend' : mailTransporter ? 'smtp' : null,
     emailVerificationDisabled: !!process.env.DISABLE_EMAIL_VERIFICATION,
-    hasServiceKey: !!SUPABASE_SERVICE_KEY
+    hasServiceKey: !!SUPABASE_SERVICE_KEY,
+    aiModel: GROQ_MODEL
   });
 });
 
@@ -929,6 +930,34 @@ app.get('/api/vault-data', async (req, res) => {
 });
 
 // --- AI CONTENT CHECK (Groq + pdfjs-dist) ---
+// Groq retired llama-3.3-70b-versatile on 2026-08-16 for free/developer tiers.
+// gpt-oss-120b is Groq's recommended replacement and is free-tier production.
+// Override with GROQ_MODEL if your account exposes a different model.
+const GROQ_MODEL = (process.env.GROQ_MODEL || 'openai/gpt-oss-120b').trim();
+const GROQ_FALLBACK_MODELS = ['openai/gpt-oss-20b'];
+
+async function groqChat(messages, temperature = 0.1) {
+  const key = process.env.GROQ_API_KEY;
+  if (!key) throw new Error('GROQ_API_KEY is not configured');
+  const models = [...new Set([GROQ_MODEL, ...GROQ_FALLBACK_MODELS])];
+  let lastError = null;
+  for (const model of models) {
+    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model, messages, temperature })
+    });
+    const json = await response.json().catch(() => ({}));
+    if (response.ok) return { json, model };
+    const message = json?.error?.message || `HTTP ${response.status}`;
+    lastError = new Error(message);
+    const unavailable = response.status === 404 || /does not exist|do not have access/i.test(message);
+    if (!unavailable) break;
+    console.error(`Groq model ${model} unavailable, trying next:`, message);
+  }
+  throw lastError || new Error('Groq request failed');
+}
+
 async function checkDocumentContent(pdfBuffer, metadata) {
   const key = process.env.GROQ_API_KEY;
   if (!key) {
@@ -972,16 +1001,7 @@ Reply with ONLY a JSON object:
 
 Set isAcademic to false if content doesn't match the declared metadata or is non-academic.`;
 
-    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: 'llama-3.3-70b-versatile', messages: [{ role: 'user', content: prompt }], temperature: 0.1 })
-    });
-    const json = await response.json();
-    if (!response.ok) {
-      console.error('Groq API error:', response.status, JSON.stringify(json.error || json));
-      return { error: `Groq API: ${json.error?.message || response.status}` };
-    }
+    const { json } = await groqChat([{ role: 'user', content: prompt }], 0.1);
     const content = json?.choices?.[0]?.message?.content || '';
     if (!content) return { error: 'Groq returned empty content' };
     console.log('Groq response:', content.substring(0, 300));
@@ -1000,17 +1020,11 @@ app.get('/api/admin/ai-test', async (req, res) => {
   const key = process.env.GROQ_API_KEY;
   if (!key) return res.json({ ok: false, error: 'GROQ_API_KEY not set on server' });
   try {
-    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: 'llama-3.3-70b-versatile', messages: [{ role: 'user', content: 'Reply with just the word WORKING' }], temperature: 0.1 })
-    });
-    const json = await response.json();
-    if (!response.ok) return res.json({ ok: false, error: 'API request failed' });
+    const { json, model } = await groqChat([{ role: 'user', content: 'Reply with just the word WORKING' }], 0.1);
     const text = json?.choices?.[0]?.message?.content || '';
-    res.json({ ok: text === 'WORKING', response: text });
+    res.json({ ok: text.trim() === 'WORKING', response: text, model });
   } catch (err) {
-    res.json({ ok: false, error: 'API test failed' });
+    res.json({ ok: false, error: err.message || 'API test failed' });
   }
 });
 
@@ -1076,10 +1090,16 @@ app.post('/api/documents/upload', upload.any(), async (req, res) => {
       }
     }
 
-    if (rejectionReason || aiError) {
+    if (rejectionReason) {
       await supabase.storage.from('documents').remove([fileName]).catch(() => {});
-      errors.push(`${file.originalname || 'File'}: ${rejectionReason || aiError}`);
+      errors.push(`${file.originalname || 'File'}: ${rejectionReason}`);
       continue;
+    }
+
+    // An AI outage or misconfiguration must not delete the user's upload.
+    // Store it unapproved so an admin can review it manually.
+    if (aiError) {
+      console.error(`AI check failed for ${file.originalname || fileName}: ${aiError} — queued for manual review`);
     }
 
     const { error: insertErr } = await supabase.from('documents').insert({
@@ -1288,12 +1308,7 @@ Determine if this is a legitimate academic request. Reject if it's spam, adverti
 Reply with ONLY a JSON object: {"isAcademic": true/false, "reason": "brief one-line explanation"}`;
 
     try {
-      const groqResp = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${groqKey}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model: 'llama-3.3-70b-versatile', messages: [{ role: 'user', content: aiPrompt }], temperature: 0.1 })
-      });
-      const groqJson = await groqResp.json();
+      const { json: groqJson } = await groqChat([{ role: 'user', content: aiPrompt }], 0.1);
       const content = groqJson?.choices?.[0]?.message?.content || '';
       const jsonMatch = content.match(/\{.*\}/s);
       if (jsonMatch) {
