@@ -484,7 +484,36 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     let activeTicketForAnswer = null;
     let topDocIds = [];
+    let lastVaultSignature = null;
+    let forceVaultRender = false;
     const API_URL = window.location.origin + '/api';
+
+    // Cheap fingerprint of the data the UI renders. Lets periodic polling skip
+    // full DOM rebuilds when nothing actually changed (which caused flicker/jank).
+    function vaultSignature(data) {
+        const st = data.state || {};
+        const docs = (data.documents || []).map(d => [
+            d.id, d.score || 0, d.locked ? 1 : 0, d.approved ? 1 : 0, d.userVote || '',
+            Math.round((d.avgRating || 0) * 10),
+            d.comments ? d.comments.map(c => c.user + ':' + (c.rating || 0) + ':' + (c.text || '')).join('/') : ''
+        ].join(',')).join('|');
+        const bounties = (data.bounties || []).map(b => [
+            b.id, b.settled ? 1 : 0,
+            (b.answers || []).map(a => (a.text || '') + ':' + (a.winner ? 1 : 0)).join('/')
+        ].join(',')).join('|');
+        return [st.user || '', st.tokens || 0, st.uploadsCount || 0, st.admin ? 1 : 0,
+            st.avatar_url || '', st.totalDownloads || 0, docs, bounties].join('#');
+    }
+
+    // Track this tab's mutations so its own SSE echo doesn't trigger a duplicate refresh.
+    const nativeFetch = window.fetch.bind(window);
+    window.fetch = function(input, init) {
+        try {
+            const method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+            if (method !== 'GET') window._lastLocalMutation = Date.now();
+        } catch { /* ignore */ }
+        return nativeFetch(input, init);
+    };
 
     // --- LIVE SYNCHRONIZER: DATABASE TO UI ---
     function recomputeTopDocIds(documents) {
@@ -538,7 +567,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                 showToast(t('toast.accountDeleted'), "info");
             }
             updateAccountVisibility();
-            if (data.documents) {
+
+            const signature = vaultSignature(data);
+            const shouldRender = forceVaultRender || signature !== lastVaultSignature;
+            lastVaultSignature = signature;
+            forceVaultRender = false;
+
+            if (shouldRender && data.documents) {
                 // Compute top contributors by net upvotes across all docs
                 const voteMap = {};
                 for (const d of data.documents) {
@@ -549,7 +584,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 renderTopContributors(sorted.map(([user, net]) => ({ user, net })));
                 renderDocuments(data.documents);
             }
-            if (data.bounties) {
+            if (shouldRender && data.bounties) {
                 renderBounties(data.bounties);
             }
         } catch (err) {
@@ -647,31 +682,75 @@ document.addEventListener('DOMContentLoaded', async () => {
     // --- ROUTING & NAV SYSTEM ---
     const navLinks = document.querySelectorAll('.nav-link, #nav-account-btn, #logo-btn');
     const sections = document.querySelectorAll('.view-section');
+    const VIEW_IDS = new Set(Array.from(sections).map(s => s.id));
+
+    let currentView = 'browse-view';
+    const viewScroll = {};
+    try { Object.assign(viewScroll, JSON.parse(sessionStorage.getItem('p2p-view-scroll') || '{}')); } catch { /* ignore */ }
+    // We restore the scroll ourselves; native restoration fights it.
+    if ('scrollRestoration' in window.history) { try { window.history.scrollRestoration = 'manual'; } catch { /* ignore */ } }
+
+    let scrollSaveTimer = null;
+    function saveCurrentScroll() {
+        if (!currentView) return;
+        viewScroll[currentView] = window.scrollY || 0;
+        clearTimeout(scrollSaveTimer);
+        scrollSaveTimer = setTimeout(() => {
+            try { sessionStorage.setItem('p2p-view-scroll', JSON.stringify(viewScroll)); } catch { /* ignore */ }
+        }, 200);
+    }
+    function restoreScroll(viewId) {
+        const y = viewScroll[viewId] || 0;
+        const apply = () => { try { window.scrollTo(0, y); } catch { /* ignore */ } };
+        requestAnimationFrame(() => requestAnimationFrame(apply));
+        setTimeout(apply, 80);
+    }
+    window.addEventListener('scroll', saveCurrentScroll, { passive: true });
+    window.addEventListener('pagehide', saveCurrentScroll);
+
+    function syncHash(hash) {
+        try {
+            const target = '#' + hash;
+            if (window.location.hash !== target) window.history.replaceState(null, '', target);
+        } catch { /* ignore */ }
+    }
+
+    function switchView(targetId, opts = {}) {
+        const updateHash = opts.updateHash !== false;
+        const scroll = opts.scroll !== false;
+        if (!targetId || !VIEW_IDS.has(targetId)) targetId = 'browse-view';
+        if (targetId === 'admin-view' && !state.admin) targetId = 'browse-view';
+
+        if (currentView !== targetId) saveCurrentScroll();
+        currentView = targetId;
+
+        document.querySelectorAll('.nav-link').forEach(nl => {
+            nl.classList.toggle('active', nl.getAttribute('data-target') === targetId);
+        });
+
+        sections.forEach(section => section.classList.add('hidden'));
+        const activeSection = document.getElementById(targetId);
+        if (activeSection) activeSection.classList.remove('hidden');
+
+        if (targetId === 'account-view') {
+            updateAccountVisibility();
+        }
+        if (targetId === 'admin-view') {
+            loadAdminPanel();
+            if (window._onlinePoll) clearInterval(window._onlinePoll);
+            window._onlinePoll = setInterval(loadAdminPanel, 30000);
+        } else {
+            if (window._onlinePoll) { clearInterval(window._onlinePoll); window._onlinePoll = null; }
+        }
+
+        if (updateHash) syncHash('view=' + targetId);
+        if (scroll) restoreScroll(targetId);
+    }
 
     navLinks.forEach(link => {
         link.addEventListener('click', (e) => {
             e.preventDefault();
-            const targetId = link.getAttribute('data-target') || 'browse-view';
-
-            document.querySelectorAll('.nav-link').forEach(nl => nl.classList.remove('active'));
-            if (link.classList.contains('nav-link')) {
-                link.classList.add('active');
-            }
-
-            sections.forEach(section => section.classList.add('hidden'));
-            const activeSection = document.getElementById(targetId);
-            if (activeSection) activeSection.classList.remove('hidden');
-
-            if (targetId === 'account-view') {
-                updateAccountVisibility();
-            }
-            if (targetId === 'admin-view') {
-                loadAdminPanel();
-                if (window._onlinePoll) clearInterval(window._onlinePoll);
-                window._onlinePoll = setInterval(loadAdminPanel, 30000);
-            } else {
-                if (window._onlinePoll) { clearInterval(window._onlinePoll); window._onlinePoll = null; }
-            }
+            switchView(link.getAttribute('data-target') || 'browse-view');
         });
     });
 
@@ -1087,6 +1166,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             card.className = 'doc-card';
             card.dataset.id = doc.id;
             card.dataset.userVote = doc.userVote || '';
+            // Store filterable values up-front so filtering never has to read layout (innerText)
+            card.dataset.filiere = doc.filiere || '';
+            card.dataset.niveau = doc.niveau || '';
+            card.dataset.matiere = doc.matiere || '';
+            card.dataset.type = doc.type || '';
+            card.dataset.search = [doc.title, doc.subject, doc.author, doc.filiere, doc.niveau, doc.matiere, doc.type]
+                .filter(Boolean).join(' ').toLowerCase();
 
             const upActive = doc.userVote === 'up' ? ' active' : '';
             const downActive = doc.userVote === 'down' ? ' active' : '';
@@ -1996,15 +2082,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                 return;
             }
 
-            const cardText = card.innerText.toLowerCase();
-            const tagType = card.querySelector('.tag-type');
-
+            const cardText = card.dataset.search || '';
             const matchesSearch = !query || cardText.includes(query);
 
-            const rawFiliere = (card.querySelector('.tag-filiere')?.innerText || '').trim().toLowerCase();
-            const rawNiveau = (card.querySelector('.tag-niveau')?.innerText || '').trim().toLowerCase();
-            const rawMatiere = (card.querySelector('.tag-matiere')?.innerText || '').trim().toLowerCase();
-            const rawType = (tagType?.innerText || '').trim().toLowerCase();
+            const rawFiliere = (card.dataset.filiere || '').trim().toLowerCase();
+            const rawNiveau = (card.dataset.niveau || '').trim().toLowerCase();
+            const rawMatiere = (card.dataset.matiere || '').trim().toLowerCase();
+            const rawType = (card.dataset.type || '').trim().toLowerCase();
 
             const matchesFiliere = !filterFiliere || rawFiliere === filterFiliere.trim().toLowerCase();
             const matchesNiveau = !filterNiveau || rawNiveau === filterNiveau.trim().toLowerCase();
@@ -2018,7 +2102,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                 card.classList.add('hidden');
             }
         });
-        console.log(`[Filter] q="${query}" f="${filterFiliere}" n="${filterNiveau}" m="${filterMatiere}" t="${filterType}" cards=${browseCards.length} vis=${visible}`);
     }
 
     const searchInput = document.getElementById('search-input');
@@ -2298,11 +2381,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     // --- AUTHOR LINKS ---
-    document.addEventListener('click', async (e) => {
-        const link = e.target.closest('.author-link');
-        if (!link) return;
-        e.preventDefault();
-        const author = link.dataset.author;
+    async function openAuthorProfile(author, opts = {}) {
         if (!author) return;
         try {
             const res = await fetch(`${API_URL}/users/${encodeURIComponent(author)}/profile?user=${encodeURIComponent(state.user || '')}`);
@@ -2403,43 +2482,79 @@ ${!isDocLockedForSession && state.user && doc.author !== state.user ? `<button c
                 setupDocumentCardInteractions(card);
             });
 
-            document.querySelectorAll('.view-section').forEach(s => s.classList.add('hidden'));
-            document.getElementById('author-view').classList.remove('hidden');
-            document.querySelectorAll('.nav-link').forEach(nl => nl.classList.remove('active'));
+            switchView('author-view', { updateHash: false, scroll: false });
+            syncHash('view=author-view&u=' + encodeURIComponent(data.username || author));
+            if (opts.restoreScroll) restoreScroll('author-view');
+            else window.scrollTo(0, 0);
         } catch {
             showToast(t('toast.loadError'), "error");
         }
+    }
+
+    document.addEventListener('click', (e) => {
+        const link = e.target.closest('.author-link');
+        if (!link) return;
+        e.preventDefault();
+        openAuthorProfile(link.dataset.author);
     });
 
     // Boot execution sync pipeline
     translatePage();
-    loadVaultData();
+    await loadVaultData();
 
-    // Real-time SSE: instant refresh on any change
+    // Restore the last view (and its scroll position) after a reload
+    let rawHash = '';
+    try { rawHash = decodeURIComponent((window.location.hash || '').replace(/^#/, '')); } catch { rawHash = ''; }
+    // New format: #view=<id>[&u=<author>]; old #<id> hashes still work.
+    if (rawHash.startsWith('view=')) rawHash = rawHash.slice(5);
+    let bootView = 'browse-view';
+    let bootAuthor = null;
+    if (rawHash.startsWith('author-view')) {
+        const m = rawHash.match(/[?&]u=([^&]*)/);
+        bootAuthor = m ? decodeURIComponent(m[1]) : null;
+        bootView = bootAuthor ? 'author-view' : 'browse-view';
+    } else if (rawHash && VIEW_IDS.has(rawHash)) {
+        bootView = rawHash;
+    }
+
+    if (bootView === 'author-view' && bootAuthor) {
+        await openAuthorProfile(bootAuthor, { restoreScroll: true });
+    } else {
+        switchView(bootView, { scroll: false });
+        restoreScroll(bootView);
+    }
+
+    // Real-time SSE: coalesce rapid updates into a single refresh
+    let pollLock = false;
+    let sseReloadTimer = null;
+    function requestVaultRefresh(delay = 250) {
+        if (sseReloadTimer) return;
+        sseReloadTimer = setTimeout(async () => {
+            sseReloadTimer = null;
+            if (pollLock) { requestVaultRefresh(200); return; }
+            pollLock = true;
+            try { await loadVaultData(); } finally { pollLock = false; }
+            const adminView = document.getElementById('admin-view');
+            if (adminView && !adminView.classList.contains('hidden') && state.admin) loadAdminPanel();
+        }, delay);
+    }
+
     const evtSource = new EventSource('/events');
     evtSource.addEventListener('data_changed', () => {
-        if (!pollLock) {
-            pollLock = true;
-            loadVaultData().finally(() => { pollLock = false; });
-        }
-        // Reload admin panel if it's visible
-        const adminView = document.getElementById('admin-view');
-        if (adminView && !adminView.classList.contains('hidden') && state.admin) {
-            loadAdminPanel();
-        }
+        // Ignore the echo of our own mutation: the action response already updated the UI.
+        if (Date.now() - (window._lastLocalMutation || 0) < 1500) return;
+        requestVaultRefresh(250);
     });
     evtSource.addEventListener('connected', () => {
         // initial connection, no action needed
     });
     evtSource.onerror = () => { /* SSE will auto-reconnect */ };
 
-    // Fallback polling every 30s in case SSE drops
-    let pollLock = false;
+    // Fallback polling every 30s in case SSE drops (paused while tab is hidden)
     setInterval(async () => {
-        if (pollLock) return;
+        if (document.hidden || pollLock) return;
         pollLock = true;
-        await loadVaultData();
-        pollLock = false;
+        try { await loadVaultData(); } finally { pollLock = false; }
     }, 30000);
 
     // Refresh also on visibility change (tab switch)
@@ -2459,6 +2574,7 @@ ${!isDocLockedForSession && state.user && doc.author !== state.user ? `<button c
             window.currentLang = langs[(idx + 1) % langs.length];
             localStorage.setItem('p2p-lang', window.currentLang);
             translatePage();
+            forceVaultRender = true;
             showToast(t('toast.langChanged', {lang: t('lang.' + window.currentLang.toLowerCase())}), 'info');
             loadVaultData();
         });
@@ -2468,6 +2584,7 @@ ${!isDocLockedForSession && state.user && doc.author !== state.user ? `<button c
     function initMathAnimation() {
         const canvas = document.getElementById('math-canvas');
         if (!canvas) return;
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         const ctx = canvas.getContext('2d');
         let w, h;
         const symbols = ['π', '√', '∫', 'Σ', '∞', 'θ', 'α', 'β', 'Δ', '∂', '±', '÷', '×', '∑', '∏', '∪', '∩', '⊂', '⊃', '∈', '∀', '∃', '→', '⇒', '⇔', '⊕', '⊗', '∇', 'λ', 'μ', 'Ω', '∂', '∅', '≅', '≈', '≠', '≤', '≥', '∝', '·'];
@@ -2495,7 +2612,6 @@ ${!isDocLockedForSession && state.user && doc.author !== state.user ? `<button c
             }
         }
         const particles = [];
-        const isMobile = w < 768;
         function resize() {
             w = canvas.parentElement.offsetWidth;
             h = canvas.parentElement.offsetHeight;
@@ -2506,7 +2622,7 @@ ${!isDocLockedForSession && state.user && doc.author !== state.user ? `<button c
             ctx.scale(devicePixelRatio, devicePixelRatio);
         }
         resize();
-        const count = Math.min(isMobile ? 25 : 80, Math.floor(w * h / 8000));
+        const count = Math.min(w < 768 ? 18 : 50, Math.floor(w * h / 10000));
         for (let i = 0; i < count; i++) {
             const p = new MathSymbol();
             p.y = Math.random() * h;
@@ -2519,7 +2635,12 @@ ${!isDocLockedForSession && state.user && doc.author !== state.user ? `<button c
         function getFont(size) { return fontCache[size] || (fontCache[size] = `${size}px serif`); }
         let frame, lastFrame = 0;
         function animate(now) {
-            if (now - lastFrame < 32) { frame = requestAnimationFrame(animate); return; }
+            // Pause entirely when the tab is hidden or the browse hero is not on screen.
+            if (document.hidden || canvas.offsetParent === null) {
+                frame = requestAnimationFrame(animate);
+                return;
+            }
+            if (now - lastFrame < 40) { frame = requestAnimationFrame(animate); return; }
             lastFrame = now;
             ctx.clearRect(0, 0, w, h);
             const color = cachedIsDark ? '200,200,220' : '60,60,80';

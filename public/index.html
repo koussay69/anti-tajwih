@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="fonts/inter.css">
     <link rel="stylesheet" href="style.css?v=4">
     <link rel="icon" type="image/png" href="Adobe Express - file.png?v=1">
-    <script src="app.js?v=9" defer></script>
+    <script src="app.js?v=10" defer></script>
 </head>
 
 <body>
@@ -391,8 +391,8 @@
                 </div>
                 <div class="form-group">
                     <label data-i18n="upload.file">Select PDF File</label>
-                    <!-- FIXED: Added id="form-upload-file" for script file-parsing reference -->
-                    <input type="file" id="form-upload-file" accept=".pdf" required class="dashed-file-input">
+                    <input type="file" id="form-upload-file" accept=".pdf" multiple required class="dashed-file-input">
+                    <small style="display:block; margin-top:4px; opacity:0.75; font-size:11px;">(Select single or multiple PDF files at once to earn +5 tokens per document)</small>
                 </div>
                 <div id="upload-progress-wrap" style="margin:10px 0;width:100%;background:#e5e5e5;border-radius:5px;height:24px;position:relative;overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,0.2)">
                     <div id="upload-progress-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#00f2fe,#7f00ff);border-radius:5px;transition:width 0.25s ease;box-shadow:0 0 8px rgba(0,242,254,0.5)"></div>

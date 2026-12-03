@@ -374,9 +374,19 @@ app.use((req, res, next) => {
   next();
 });
 
+// Throttled activity tracking: at most one write per user every 5 minutes.
+// Previously every single API request issued an UPDATE, which added a lot of load.
+const lastActiveWrites = new Map();
 app.use((req, res, next) => {
   if (req.user) {
-    supabase.from('users').update({ last_active: new Date().toISOString() }).eq('username', req.user).then().catch(() => {});
+    const now = Date.now();
+    const last = lastActiveWrites.get(req.user) || 0;
+    if (now - last > 5 * 60 * 1000) {
+      lastActiveWrites.set(req.user, now);
+      supabase.from('users').update({ last_active: new Date(now).toISOString() }).eq('username', req.user).then(() => {}, () => {});
+      const ip = req.ip || req.socket?.remoteAddress || '';
+      if (ip) supabase.from('users').update({ last_ip: ip }).eq('username', req.user).then(() => {}, () => {});
+    }
   }
   next();
 });
@@ -398,44 +408,86 @@ async function getUserProfile(normalizedUsername) {
   return data;
 }
 
-async function getDocumentsWithLockState(normalizedUsername) {
-  let isAdmin = false;
-  if (normalizedUsername) {
-    const viewer = await getUserProfile(normalizedUsername);
-    isAdmin = viewer && viewer.admin === true;
+// Fetch rows for a set of ids in chunks, using parallel requests.
+// Keeps large `in()` filters from blowing past URL limits while avoiding N+1 queries.
+async function selectInChunks(table, columns, column, values, chunkSize = 80) {
+  if (!values || values.length === 0) return [];
+  const requests = [];
+  for (let i = 0; i < values.length; i += chunkSize) {
+    const slice = values.slice(i, i + chunkSize);
+    requests.push(supabase.from(table).select(columns).in(column, slice));
+  }
+  const results = await Promise.all(requests);
+  const rows = [];
+  for (const r of results) if (r && r.data) rows.push(...r.data);
+  return rows;
+}
+
+async function getDocumentsWithLockState(normalizedUsername, viewerProfile) {
+  // Reuse the caller's profile when available to avoid a duplicate round-trip.
+  const viewer = viewerProfile !== undefined ? viewerProfile : (normalizedUsername ? await getUserProfile(normalizedUsername) : null);
+  const isAdmin = !!(viewer && viewer.admin === true);
+
+  let docs = [];
+  if (isAdmin) {
+    // Admins see everything (including pending)
+    const { data } = await supabase.from('documents').select('*').order('id', { ascending: false });
+    docs = data || [];
+  } else if (normalizedUsername) {
+    // Non-admin logged-in users see all approved docs + their own pending docs.
+    // Two simple queries are safer/faster than an interpolated `.or()` filter.
+    const [approvedRes, ownRes] = await Promise.all([
+      supabase.from('documents').select('*').eq('approved', true).order('id', { ascending: false }),
+      supabase.from('documents').select('*').eq('author', normalizedUsername)
+    ]);
+    const merged = new Map();
+    for (const d of (approvedRes.data || [])) merged.set(d.id, d);
+    for (const d of (ownRes.data || [])) merged.set(d.id, d);
+    docs = Array.from(merged.values()).sort((a, b) => String(b.id).localeCompare(String(a.id)));
+  } else {
+    const { data } = await supabase.from('documents').select('*').eq('approved', true).order('id', { ascending: false });
+    docs = data || [];
+  }
+  if (docs.length === 0) return [];
+
+  const docIds = docs.map(d => d.id);
+
+  // One batched fetch per table instead of one comments query per document.
+  const [comments, votes, unlocked] = await Promise.all([
+    selectInChunks('comments', 'doc_id, user, text, rating', 'doc_id', docIds),
+    selectInChunks('votes', 'doc_id, username, direction', 'doc_id', docIds),
+    normalizedUsername
+      ? supabase.from('unlocked_docs').select('doc_id').eq('username', normalizedUsername).then(r => r.data || [], () => [])
+      : Promise.resolve([])
+  ]);
+
+  const commentsByDoc = new Map();
+  for (const c of comments) {
+    let list = commentsByDoc.get(c.doc_id);
+    if (!list) { list = []; commentsByDoc.set(c.doc_id, list); }
+    list.push({ user: c.user, text: c.text, rating: c.rating });
   }
 
-  let query = supabase.from('documents').select('*').order('id', { ascending: false });
-  // Non-admin sees only their own pending docs + all approved docs
-  if (!isAdmin && normalizedUsername) {
-    query = query.or(`approved.eq.true,author.eq.${normalizedUsername}`);
-  } else if (!isAdmin) {
-    query = query.eq('approved', true);
-  }
-  const { data: docs } = await query;
-  if (!docs) return [];
-
-  let unlockedIds = [];
-  if (normalizedUsername) {
-    const { data: unlocked } = await supabase.from('unlocked_docs').select('doc_id').eq('username', normalizedUsername);
-    unlockedIds = (unlocked || []).map(r => r.doc_id);
+  const votesByDoc = new Map();
+  for (const v of votes) {
+    let entry = votesByDoc.get(v.doc_id);
+    if (!entry) { entry = { up: 0, down: 0, mine: null }; votesByDoc.set(v.doc_id, entry); }
+    if (v.direction === 'up') entry.up++;
+    else if (v.direction === 'down') entry.down++;
+    if (normalizedUsername && v.username === normalizedUsername) entry.mine = v.direction;
   }
 
-  const { data: allVotes } = await supabase.from('votes').select('*');
+  const unlockedSet = new Set(unlocked.map(r => r.doc_id));
 
   const result = [];
   for (const doc of docs) {
-    const { data: comments } = await supabase.from('comments').select('user, text, rating').eq('doc_id', doc.id);
-    const ratings = (comments || []).map(c => c.rating).filter(r => r > 0);
+    const docComments = commentsByDoc.get(doc.id) || [];
+    const ratings = docComments.map(c => c.rating).filter(r => r > 0);
     const avgRating = ratings.length > 0 ? (ratings.reduce((a, b) => a + b, 0) / ratings.length) : 0;
     const isAuthor = normalizedUsername && doc.author?.toLowerCase() === normalizedUsername;
 
-    const docVotes = (allVotes || []).filter(v => v.doc_id === doc.id);
-    const upCount = docVotes.filter(v => v.direction === 'up').length;
-    const downCount = docVotes.filter(v => v.direction === 'down').length;
-    const effectiveScore = doc.score + upCount - downCount;
-
-    const userVote = normalizedUsername ? (docVotes.find(v => v.username === normalizedUsername)?.direction || null) : null;
+    const voteEntry = votesByDoc.get(doc.id) || { up: 0, down: 0, mine: null };
+    const effectiveScore = (doc.score || 0) + voteEntry.up - voteEntry.down;
 
     result.push({
       id: doc.id,
@@ -443,16 +495,18 @@ async function getDocumentsWithLockState(normalizedUsername) {
       title: doc.title,
       author: doc.author,
       score: effectiveScore,
-      userVote,
+      userVote: voteEntry.mine,
       hasFile: !!doc.file_path,
-      comments: comments || [],
-      locked: isAuthor ? false : !unlockedIds.includes(doc.id),
+      comments: docComments,
+      locked: isAuthor ? false : !unlockedSet.has(doc.id),
       filiere: doc.filiere,
       niveau: doc.niveau,
       matiere: doc.matiere,
       type: doc.type,
       approved: doc.approved === true,
-      avgRating
+      avgRating,
+      upCount: voteEntry.up,
+      downCount: voteEntry.down
     });
   }
   return result;
@@ -460,15 +514,24 @@ async function getDocumentsWithLockState(normalizedUsername) {
 
 async function getBounties() {
   const { data: bounties } = await supabase.from('bounties').select('*').eq('settled', false).order('id', { ascending: false });
-  if (!bounties) return [];
+  if (!bounties || bounties.length === 0) return [];
 
-  const result = [];
-  for (const b of bounties) {
-    const { data: rawAnswers } = await supabase.from('answers').select('*').eq('bounty_id', b.id);
-    const answers = (rawAnswers || []).map(a => ({ ...a, fileName: a.file_name }));
-    result.push({ ...b, fileName: b.file_name, settled: !!b.settled, answers });
+  // Batch all answers in one request instead of querying per bounty.
+  const answers = await selectInChunks('answers', '*', 'bounty_id', bounties.map(b => b.id));
+  const answersByBounty = new Map();
+  for (const a of answers) {
+    const mapped = { ...a, fileName: a.file_name };
+    let list = answersByBounty.get(a.bounty_id);
+    if (!list) { list = []; answersByBounty.set(a.bounty_id, list); }
+    list.push(mapped);
   }
-  return result;
+
+  return bounties.map(b => ({
+    ...b,
+    fileName: b.file_name,
+    settled: !!b.settled,
+    answers: answersByBounty.get(b.id) || []
+  }));
 }
 
 // --- AUTH ---
@@ -743,21 +806,26 @@ app.get('/api/users/:username/profile', async (req, res) => {
     await supabase.from('users').update({ profile_visits: (profile.profile_visits || 0) + 1 }).eq('username', normalizedName);
   }
 
-  const docs = await getDocumentsWithLockState(req.user);
+  const viewerProfile = req.user ? await getUserProfile(req.user) : null;
+  const docs = await getDocumentsWithLockState(req.user, viewerProfile);
   const userDocs = docs.filter(d => d.author?.toLowerCase() === normalizedName);
 
-  // Compute vote stats across all user's documents
-  const { data: allUserDocVotes } = await supabase.from('votes').select('direction, doc_id');
+  // Stats come pre-aggregated from getDocumentsWithLockState (no extra vote query)
+  let totalUpvotes = 0;
+  let totalDownvotes = 0;
   const userDocIds = userDocs.map(d => d.id);
-  const userVotes = (allUserDocVotes || []).filter(v => userDocIds.includes(v.doc_id));
-  const totalUpvotes = userVotes.filter(v => v.direction === 'up').length;
-  const totalDownvotes = userVotes.filter(v => v.direction === 'down').length;
+  for (const d of userDocs) {
+    totalUpvotes += d.upCount || 0;
+    totalDownvotes += d.downCount || 0;
+  }
 
-  // Count how many times user's docs were unlocked (bought)
+  // Count how many times user's docs were unlocked (bought) — one query, not one per doc
   let totalDownloads = 0;
-  for (const docId of userDocIds) {
-    const { count } = await supabase.from('unlocked_docs').select('*', { count: 'exact', head: true }).eq('doc_id', docId);
-    totalDownloads += count || 0;
+  if (userDocIds.length > 0) {
+    const unlockRows = await selectInChunks('unlocked_docs', 'doc_id', 'doc_id', userDocIds);
+    const unlockCounts = new Map();
+    for (const row of unlockRows) unlockCounts.set(row.doc_id, (unlockCounts.get(row.doc_id) || 0) + 1);
+    for (const docId of userDocIds) totalDownloads += unlockCounts.get(docId) || 0;
   }
 
   res.json({
@@ -777,7 +845,7 @@ app.get('/api/users/:username/profile', async (req, res) => {
 // --- VAULT DATA ---
 app.get('/api/vault-data', async (req, res) => {
   const normalizedName = req.user;
-  const profile = await getUserProfile(normalizedName);
+  const profile = normalizedName ? await getUserProfile(normalizedName) : null;
 
   if (profile && profile.banned) {
     return res.json({
@@ -787,20 +855,28 @@ app.get('/api/vault-data', async (req, res) => {
     });
   }
 
-  const docs = await getDocumentsWithLockState(normalizedName);
-  const bounties = await getBounties();
+  // Documents and bounties are independent — fetch them in parallel.
+  const [docs, bounties] = await Promise.all([
+    getDocumentsWithLockState(normalizedName, profile),
+    getBounties()
+  ]);
 
-  // Compute user stats
+  // Compute user stats without per-document count queries.
   let totalUpvotes = 0, totalDownvotes = 0, totalDownloads = 0;
-  if (profile && docs.length > 0) {
-    const userDocIds = docs.filter(d => d.author?.toLowerCase() === normalizedName).map(d => d.id);
-    const { data: allUserDocVotes } = await supabase.from('votes').select('direction, doc_id');
-    const userVotes = (allUserDocVotes || []).filter(v => userDocIds.includes(v.doc_id));
-    totalUpvotes = userVotes.filter(v => v.direction === 'up').length;
-    totalDownvotes = userVotes.filter(v => v.direction === 'down').length;
-    for (const docId of userDocIds) {
-      const { count } = await supabase.from('unlocked_docs').select('*', { count: 'exact', head: true }).eq('doc_id', docId);
-      totalDownloads += count || 0;
+  const userDocIds = [];
+  if (profile) {
+    for (const d of docs) {
+      if (d.author?.toLowerCase() === normalizedName) {
+        userDocIds.push(d.id);
+        totalUpvotes += d.upCount || 0;
+        totalDownvotes += d.downCount || 0;
+      }
+    }
+    if (userDocIds.length > 0) {
+      const unlockRows = await selectInChunks('unlocked_docs', 'doc_id', 'doc_id', userDocIds);
+      const unlockCounts = new Map();
+      for (const row of unlockRows) unlockCounts.set(row.doc_id, (unlockCounts.get(row.doc_id) || 0) + 1);
+      for (const docId of userDocIds) totalDownloads += unlockCounts.get(docId) || 0;
     }
   }
 
@@ -815,7 +891,11 @@ app.get('/api/vault-data', async (req, res) => {
   let weeklyContributors = [];
   try {
     const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-    const { data: recentComments } = await supabase.from('comments').select('user, created_at').gte('created_at', weekAgo);
+    let { data: recentComments, error } = await supabase.from('comments').select('user, created_at').gte('created_at', weekAgo);
+    if (error) {
+      // created_at may not exist yet — fall back to all-time
+      ({ data: recentComments } = await supabase.from('comments').select('user'));
+    }
     if (recentComments && recentComments.length > 0) {
       const countMap = {};
       for (const c of recentComments) {
@@ -826,22 +906,12 @@ app.get('/api/vault-data', async (req, res) => {
         .slice(0, 5)
         .map(([user, count]) => ({ user, count }));
     }
-  } catch {
-    // created_at may not exist yet — fallback to all-time
-    const { data: allComments } = await supabase.from('comments').select('user').catch(() => ({ data: null }));
-    if (allComments && allComments.length > 0) {
-      const countMap = {};
-      for (const c of allComments) { if (c.user) countMap[c.user] = (countMap[c.user] || 0) + 1; }
-      weeklyContributors = Object.entries(countMap)
-        .sort((a, b) => b[1] - a[1]).slice(0, 5)
-        .map(([user, count]) => ({ user, count }));
-    }
-  }
+  } catch (_) { /* best-effort */ }
 
   res.json({
     state: {
       tokens: profile ? profile.tokens : 0,
-      uploadsCount: profile ? docs.filter(d => d.author?.toLowerCase() === normalizedName).length : 0,
+      uploadsCount: userDocIds.length,
       user: profile ? normalizedName : null,
       admin: profile ? !!profile.admin : false,
       banned: profile ? !!profile.banned : false,
@@ -944,81 +1014,125 @@ app.get('/api/admin/ai-test', async (req, res) => {
   }
 });
 
-// --- UPLOAD DOCUMENT ---
-app.post('/api/documents/upload', upload.single('file'), async (req, res) => {
+// --- UPLOAD DOCUMENT (SINGLE OR MULTI) ---
+app.post('/api/documents/upload', upload.any(), async (req, res) => {
   const { title, subject, filiere, niveau, matiere, type } = req.body;
   if (!req.user) return res.status(401).json({ error: "Authentication required." });
 
   const normalizedName = req.user;
   const profile = await getUserProfile(normalizedName);
   if (!profile) return res.status(404).json({ error: "User not found." });
-  if (!req.file) return res.status(400).json({ error: "PDF file is required." });
-  if (req.file.buffer.slice(0, 5).toString() !== '%PDF-') return res.status(400).json({ error: "Only PDF files are allowed." });
 
-  const fileHash = crypto.createHash('sha256').update(req.file.buffer).digest('hex');
-  const { data: existing } = await supabase.from('documents').select('id').eq('file_hash', fileHash).eq('author', normalizedName).maybeSingle();
-  if (existing) {
-    return res.status(400).json({ error: "You already uploaded this file. Duplicate uploads are not allowed." });
-  }
+  const files = req.files && req.files.length > 0 ? req.files : (req.file ? [req.file] : []);
+  if (files.length === 0) return res.status(400).json({ error: "PDF file is required." });
 
-  const fileName = `doc-${Date.now()}.pdf`;
-  const { error: uploadError } = await supabase.storage.from('documents').upload(fileName, req.file.buffer, { contentType: 'application/pdf', upsert: true });
-  if (uploadError) return res.status(500).json({ error: "File upload failed: " + uploadError.message });
+  let totalTokensEarned = 0;
+  let successCount = 0;
+  let approvedCount = 0;
+  let pendingCount = 0;
+  const errors = [];
 
-  const { data: { publicUrl } } = supabase.storage.from('documents').getPublicUrl(fileName);
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    const docTitle = files.length > 1 ? `${title || 'Document'} (${i + 1})` : (title || 'Document');
 
-  const docId = `doc-${Date.now()}`;
+    if (file.buffer.slice(0, 5).toString() !== '%PDF-') {
+      errors.push(`${file.originalname || 'File'}: Only PDF files are allowed.`);
+      continue;
+    }
 
-  // AI check — skip for large files to avoid timeout, put in pending instead
-  let aiResult = null;
-  let approved = false;
-  let rejectionReason = null;
-  let aiError = null;
-  if (req.file.size > 5 * 1024 * 1024) {
-    // Large file → skip AI check, goes to pending for manual review
-  } else try {
-    aiResult = await checkDocumentContent(req.file.buffer, { subject, filiere, niveau, matiere, type, title });
-    if (aiResult) {
-      if (aiResult.error) {
-        aiError = aiResult.error;
-      } else if (aiResult.isAcademic === true) {
-        approved = true;
-      } else {
-        rejectionReason = aiResult.reason || 'Content not recognized as academic study material.';
+    const fileHash = crypto.createHash('sha256').update(file.buffer).digest('hex');
+    const { data: existing } = await supabase.from('documents').select('id').eq('file_hash', fileHash).eq('author', normalizedName).maybeSingle();
+    if (existing) {
+      errors.push(`${file.originalname || 'File'}: Duplicate file detected.`);
+      continue;
+    }
+
+    const fileName = `doc-${Date.now()}-${i}.pdf`;
+    const { error: uploadError } = await supabase.storage.from('documents').upload(fileName, file.buffer, { contentType: 'application/pdf', upsert: true });
+    if (uploadError) {
+      errors.push(`${file.originalname || 'File'}: Upload failed - ${uploadError.message}`);
+      continue;
+    }
+
+    const { data: { publicUrl } } = supabase.storage.from('documents').getPublicUrl(fileName);
+    const docId = `doc-${Date.now()}-${i}`;
+
+    let aiResult = null;
+    let approved = false;
+    let rejectionReason = null;
+    let aiError = null;
+
+    if (file.size <= 5 * 1024 * 1024) {
+      try {
+        aiResult = await checkDocumentContent(file.buffer, { subject, filiere, niveau, matiere, type, title: docTitle });
+        if (aiResult) {
+          if (aiResult.error) aiError = aiResult.error;
+          else if (aiResult.isAcademic === true) approved = true;
+          else rejectionReason = aiResult.reason || 'Content not recognized as academic study material.';
+        }
+      } catch (err) {
+        aiError = err.message;
       }
     }
-    // aiResult null → fall through to pending
-  } catch (err) {
-    aiError = err.message;
-    console.error('AI check error:', err.message);
+
+    if (rejectionReason || aiError) {
+      await supabase.storage.from('documents').remove([fileName]).catch(() => {});
+      errors.push(`${file.originalname || 'File'}: ${rejectionReason || aiError}`);
+      continue;
+    }
+
+    const { error: insertErr } = await supabase.from('documents').insert({
+      id: docId,
+      subject,
+      title: docTitle,
+      author: normalizedName,
+      score: 0,
+      file_path: publicUrl,
+      file_hash: fileHash,
+      filiere,
+      niveau,
+      matiere,
+      type,
+      approved
+    });
+
+    if (insertErr) {
+      await supabase.storage.from('documents').remove([fileName]).catch(() => {});
+      errors.push(`${file.originalname || 'File'}: Failed to save - ${insertErr.message}`);
+      continue;
+    }
+
+    successCount++;
+    if (approved) {
+      approvedCount++;
+      totalTokensEarned += 5;
+    } else {
+      pendingCount++;
+    }
   }
 
-  if (rejectionReason || aiError) {
-    await supabase.storage.from('documents').remove([fileName]).catch(() => {});
-    return res.status(400).json({ error: `Upload rejected: ${rejectionReason || aiError}` });
+  if (successCount === 0) {
+    return res.status(400).json({ error: errors.join(' | ') || "No valid files were uploaded." });
   }
 
-  const { error: insertErr } = await supabase.from('documents').insert({ id: docId, subject, title, author: normalizedName, score: 0, file_path: publicUrl, file_hash: fileHash, filiere, niveau, matiere, type, approved });
-  if (insertErr) {
-    await supabase.storage.from('documents').remove([fileName]).catch(() => {});
-    return res.status(500).json({ error: 'Failed to save document: ' + insertErr.message });
-  }
+  const currentProfile = await getUserProfile(normalizedName);
+  await supabase.from('users').update({
+    tokens: currentProfile.tokens + totalTokensEarned,
+    uploadsCount: currentProfile.uploadsCount + successCount
+  }).eq('username', normalizedName);
 
-  if (approved) {
-    await supabase.from('users').update({ tokens: profile.tokens + 5, uploadsCount: profile.uploadsCount + 1 }).eq('username', normalizedName);
-  } else {
-    await supabase.from('users').update({ uploadsCount: profile.uploadsCount + 1 }).eq('username', normalizedName);
-  }
+  broadcast('data_changed', { type: 'document_uploaded', count: successCount, author: normalizedName });
 
   const updatedProfile = await getUserProfile(normalizedName);
   res.json({
     success: true,
+    count: successCount,
     tokens: updatedProfile.tokens,
     uploadsCount: updatedProfile.uploadsCount,
     documents: await getDocumentsWithLockState(normalizedName),
-    pending: !approved,
-    approved,
-    aiError: aiError || null
+    pending: pendingCount > 0,
+    approved: approvedCount > 0,
   });
 });
 
@@ -1300,23 +1414,30 @@ app.post('/api/bounties/report', async (req, res) => {
 // --- ADMIN ROUTES ---
 app.get('/api/admin/users', async (req, res) => {
   if (!req.isAdmin) return res.status(403).json({ error: "Admin access required." });
-  const { data: users } = await supabase.from('users').select('*').order('username');
-  const enriched = [];
-  for (const u of users || []) {
-    const { count: docCount } = await supabase.from('documents').select('*', { count: 'exact', head: true }).eq('author', u.username);
-    // Also count unsettled bounties posted by each user
-    const { count: bountyCount } = await supabase.from('bounties').select('*', { count: 'exact', head: true }).eq('author', u.username).eq('settled', false);
-    enriched.push({ ...u, uploadsCount: docCount || 0, bountiesCount: bountyCount || 0 });
-  }
-  res.json(enriched);
+  const [{ data: users }, { data: docs }, { data: openBounties }] = await Promise.all([
+    supabase.from('users').select('*').order('username'),
+    supabase.from('documents').select('author'),
+    supabase.from('bounties').select('author').eq('settled', false)
+  ]);
+  const docCounts = {};
+  for (const d of docs || []) { if (d.author) docCounts[d.author] = (docCounts[d.author] || 0) + 1; }
+  const bountyCounts = {};
+  for (const b of openBounties || []) { if (b.author) bountyCounts[b.author] = (bountyCounts[b.author] || 0) + 1; }
+  res.json((users || []).map(u => ({
+    ...u,
+    uploadsCount: docCounts[u.username] || 0,
+    bountiesCount: bountyCounts[u.username] || 0
+  })));
 });
 
 app.get('/api/admin/stats', async (req, res) => {
   if (!req.isAdmin) return res.status(403).json({ error: "Admin access required." });
-  const { count: totalUsers } = await supabase.from('users').select('*', { count: 'exact', head: true });
-  const { count: totalDocs } = await supabase.from('documents').select('*', { count: 'exact', head: true });
-  const { count: totalBounties } = await supabase.from('bounties').select('*', { count: 'exact', head: true }).eq('settled', false);
-  res.json({ totalUsers, totalDocs, totalBounties });
+  const [usersRes, docsRes, bountiesRes] = await Promise.all([
+    supabase.from('users').select('*', { count: 'exact', head: true }),
+    supabase.from('documents').select('*', { count: 'exact', head: true }),
+    supabase.from('bounties').select('*', { count: 'exact', head: true }).eq('settled', false)
+  ]);
+  res.json({ totalUsers: usersRes.count, totalDocs: docsRes.count, totalBounties: bountiesRes.count });
 });
 
 app.get('/api/admin/online-count', async (req, res) => {
