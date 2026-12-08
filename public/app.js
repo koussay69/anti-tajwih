@@ -717,6 +717,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     let lastVaultData = null;
     let vaultLoadSeq = 0;
     const openCommentTrays = new Set();
+    // Separate from "open": a tray can be open (showing the latest comments)
+    // while the full thread stays collapsed behind "view all comments".
+    const expandedCommentTrays = new Set();
     const commentDrafts = new Map();
     const API_URL = window.location.origin + '/api';
 
@@ -1488,7 +1491,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const upActive = doc.userVote === 'up';
         const downActive = doc.userVote === 'down';
         const thread = threadComments(comments);
-        const expanded = openCommentTrays.has(doc.id);
+        const isCommentsOpen = openCommentTrays.has(doc.id);
+        const expanded = expandedCommentTrays.has(doc.id);
         const commentCount = comments.length;
         const visibleRoots = expanded || thread.length <= 2 ? thread : thread.slice(-2);
         const avg = Number(doc.avgRating) || 0;
@@ -1501,8 +1505,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const commentsHtml = visibleRoots.length
             ? visibleRoots.map(c => commentItemHtml(c, c.id, expanded)).join('')
             : `<p class="comment-empty">${t('card.noComments')}</p>`;
-        const threadToggle = thread.length > 2
-            ? `<button type="button" class="thread-toggle">${expanded ? t('card.hideComments') : t('card.viewAllComments', { count: commentCount })}</button>`
+        const threadToggle = isCommentsOpen && thread.length > 2
+            ? `<button type="button" class="thread-toggle" aria-expanded="${expanded}">${expanded ? t('card.hideComments') : t('card.viewAllComments', { count: commentCount })}</button>`
             : '';
         const composerHtml = `<div class="comment-input-box">
                    ${commentAvatarHtml(state.user || '')}
@@ -1538,13 +1542,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <span class="social-action-label">${t('card.dislike')}</span>
                     <span class="social-action-count">${doc.downCount || 0}</span>
                 </button>
-                <button class="toggle-comments-btn social-action" aria-expanded="${expanded}" aria-label="${t('card.comment')}">
+                <button class="toggle-comments-btn social-action${isCommentsOpen ? ' active' : ''}" aria-expanded="${isCommentsOpen}" aria-label="${t('card.comment')}">
                     <span class="social-action-icon" aria-hidden="true">${SOCIAL_ICONS.comment}</span>
                     <span class="social-action-label">${t('card.comment')}</span>
                     <span class="social-action-count">${commentCount}</span>
                 </button>
             </div>
-            <div class="card-comments-tray">
+            <div class="card-comments-tray${isCommentsOpen ? '' : ' hidden'}">
                 ${threadToggle}
                 <div class="comments-list">${commentsHtml}</div>
                 ${composerHtml}
@@ -1903,23 +1907,32 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (toggleBtn && inputField) {
             toggleBtn.addEventListener('click', () => {
+                const willOpen = !openCommentTrays.has(docId);
+                if (willOpen) openCommentTrays.add(docId);
+                else openCommentTrays.delete(docId);
                 const parentId = card.parentElement && card.parentElement.id;
-                openCommentTrays.add(docId);
                 const docs = lastVaultData && lastVaultData.documents ? lastVaultData.documents : [];
                 renderDocuments(docs);
+                // Re-rendering replaces the button; keep keyboard focus usable.
                 const scope = parentId ? document.getElementById(parentId) : document;
-                const fresh = scope && scope.querySelector(`.doc-card[data-id="${CSS.escape(docId)}"] .inline-comment-input`);
-                if (fresh) fresh.focus();
+                const freshCard = scope && scope.querySelector(`.doc-card[data-id="${CSS.escape(docId)}"]`);
+                if (!freshCard) return;
+                const target = willOpen ? freshCard.querySelector('.inline-comment-input') : freshCard.querySelector('.toggle-comments-btn');
+                if (target) target.focus();
             });
         }
 
         const threadToggle = card.querySelector('.thread-toggle');
         if (threadToggle) {
             threadToggle.addEventListener('click', () => {
-                if (openCommentTrays.has(docId)) openCommentTrays.delete(docId);
-                else openCommentTrays.add(docId);
+                if (expandedCommentTrays.has(docId)) expandedCommentTrays.delete(docId);
+                else expandedCommentTrays.add(docId);
+                const parentId = card.parentElement && card.parentElement.id;
                 const docs = lastVaultData && lastVaultData.documents ? lastVaultData.documents : [];
                 renderDocuments(docs);
+                const scope = parentId ? document.getElementById(parentId) : document;
+                const freshToggle = scope && scope.querySelector(`.doc-card[data-id="${CSS.escape(docId)}"] .thread-toggle`);
+                if (freshToggle) freshToggle.focus();
             });
         }
 
@@ -1951,6 +1964,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const rootId = item.dataset.rootId || item.dataset.commentId;
                 setComposerMode({ replyTo: rootId, replyUser: item.dataset.commentUser, editId: '', text: inputField ? inputField.value : '' });
                 openCommentTrays.add(docId);
+                expandedCommentTrays.add(docId);
                 if (inputField) inputField.focus();
                 return;
             }
@@ -2010,6 +2024,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     card.dataset.editCommentId = '';
                     commentDrafts.delete(docId);
                     openCommentTrays.add(docId);
+                    expandedCommentTrays.add(docId);
                     renderDocuments(data.documents);
                     showToast(t('toast.commentPosted'), "info");
                 } else {
@@ -2985,82 +3000,89 @@ document.addEventListener('DOMContentLoaded', async () => {
     function initMathAnimation() {
         const canvas = document.getElementById('math-canvas');
         if (!canvas) return;
-        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         const ctx = canvas.getContext('2d');
         let w, h;
+        const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const symbols = ['π', '√', '∫', 'Σ', '∞', 'θ', 'α', 'β', 'Δ', '∂', '±', '÷', '×', '∑', '∏', '∪', '∩', '⊂', '⊃', '∈', '∀', '∃', '→', '⇒', '⇔', '⊕', '⊗', '∇', 'λ', 'μ', 'Ω', '∂', '∅', '≅', '≈', '≠', '≤', '≥', '∝', '·'];
+        // Muted sage ink that follows the site palette in both themes.
+        function toneForTheme() {
+            return document.documentElement.getAttribute('data-theme') === 'dark'
+                ? { rgb: '143, 174, 157', base: 0.06 }
+                : { rgb: '94, 125, 111', base: 0.1 };
+        }
+        let tone = toneForTheme();
         class MathSymbol {
             constructor() { this.reset(); }
             reset() {
                 this.symbol = symbols[Math.floor(Math.random() * symbols.length)];
                 this.x = Math.random() * w;
-                this.y = -20;
-                this.size = 20 + Math.random() * 28;
-                this.speed = 0.5 + Math.random() * 1.2;
-                this.drift = (Math.random() - 0.5) * 0.5;
-                this.opacity = 0.15 + Math.random() * 0.35;
-            }
-            update() {
-                this.y += this.speed;
-                this.x += this.drift;
-                if (this.y > h + 20) this.reset();
-            }
-            draw() {
-                const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-                ctx.font = `${this.size}px serif`;
-                ctx.fillStyle = isDark ? `rgba(200,200,220,${this.opacity})` : `rgba(60,60,80,${this.opacity + 0.2})`;
-                ctx.fillText(this.symbol, this.x, this.y);
+                this.y = -24;
+                this.size = 20 + Math.random() * 30;
+                this.speed = 0.45 + Math.random() * 1.1;
+                this.drift = (Math.random() - 0.5) * 0.45;
+                this.opacity = 0.12 + Math.random() * 0.26;
             }
         }
         const particles = [];
         function resize() {
             w = canvas.parentElement.offsetWidth;
             h = canvas.parentElement.offsetHeight;
-            canvas.width = w * devicePixelRatio;
-            canvas.height = h * devicePixelRatio;
+            const dpr = Math.min(2, window.devicePixelRatio || 1);
+            canvas.width = w * dpr;
+            canvas.height = h * dpr;
             canvas.style.width = w + 'px';
             canvas.style.height = h + 'px';
-            ctx.scale(devicePixelRatio, devicePixelRatio);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        function seed() {
+            particles.length = 0;
+            const count = Math.min(w < 768 ? 16 : 44, Math.max(10, Math.floor(w * h / 14000)));
+            for (let i = 0; i < count; i++) {
+                const p = new MathSymbol();
+                p.y = Math.random() * h;
+                particles.push(p);
+            }
+        }
+        function draw() {
+            ctx.clearRect(0, 0, w, h);
+            ctx.textBaseline = 'middle';
+            for (const p of particles) {
+                const alpha = Math.min(0.6, p.opacity + tone.base);
+                ctx.font = `${p.size}px "Cambria Math", "Times New Roman", serif`;
+                ctx.fillStyle = `rgba(${tone.rgb}, ${alpha})`;
+                ctx.fillText(p.symbol, p.x, p.y);
+                if (reduceMotion) continue;
+                p.y += p.speed;
+                p.x += p.drift;
+                if (p.y > h + 24) { p.reset(); p.y = -24; }
+            }
         }
         resize();
-        const count = Math.min(w < 768 ? 18 : 50, Math.floor(w * h / 10000));
-        for (let i = 0; i < count; i++) {
-            const p = new MathSymbol();
-            p.y = Math.random() * h;
-            particles.push(p);
-        }
-        let cachedIsDark = document.documentElement.getAttribute('data-theme') === 'dark';
-        const themeObserver = new MutationObserver(() => { cachedIsDark = document.documentElement.getAttribute('data-theme') === 'dark'; });
-        themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-        const fontCache = {};
-        function getFont(size) { return fontCache[size] || (fontCache[size] = `${size}px serif`); }
+        seed();
+        // Theme changes just swap the ink tone; the field itself stays put.
+        new MutationObserver(() => {
+            tone = toneForTheme();
+            if (reduceMotion) draw();
+        }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+        // Static shimmer-free layout for users who ask for reduced motion.
+        if (reduceMotion) { draw(); return; }
         let frame, lastFrame = 0;
         function animate(now) {
-            // Pause entirely when the tab is hidden or the browse hero is not on screen.
+            // Pause entirely when the tab is hidden or the hero is not on screen.
             if (document.hidden || canvas.offsetParent === null) {
                 frame = requestAnimationFrame(animate);
                 return;
             }
             if (now - lastFrame < 40) { frame = requestAnimationFrame(animate); return; }
             lastFrame = now;
-            ctx.clearRect(0, 0, w, h);
-            const color = cachedIsDark ? '200,200,220' : '60,60,80';
-            const baseOpacity = cachedIsDark ? 0 : 0.2;
-            for (const p of particles) {
-                p.y += p.speed;
-                p.x += p.drift;
-                if (p.y > h + 20) { p.reset(); p.y = -20; }
-                ctx.font = getFont(p.size);
-                ctx.fillStyle = `rgba(${color},${p.opacity + baseOpacity})`;
-                ctx.fillText(p.symbol, p.x, p.y);
-            }
+            draw();
             frame = requestAnimationFrame(animate);
         }
         frame = requestAnimationFrame(animate);
         let resizeTimer;
         window.addEventListener('resize', () => {
             clearTimeout(resizeTimer);
-            resizeTimer = setTimeout(resize, 200);
+            resizeTimer = setTimeout(() => { resize(); seed(); draw(); }, 200);
         });
     }
     initMathAnimation();
