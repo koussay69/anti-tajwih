@@ -7,6 +7,7 @@ const multer = require('multer');
 const crypto = require('crypto');
 const { createClient } = require('@supabase/supabase-js');
 const pdfjsLib = require('pdfjs-dist/legacy/build/pdf.mjs');
+const { createCanvas } = require('@napi-rs/canvas');
 const nodemailer = require('nodemailer');
 const { Resend } = require('resend');
 const dns = require('dns');
@@ -1199,6 +1200,143 @@ app.post('/api/documents/upload', upload.any(), async (req, res) => {
     pending: pendingCount > 0,
     approved: approvedCount > 0,
   });
+});
+
+// --- DOWNLOAD DOCUMENT ---
+// --- DOCUMENT PREVIEW (first pages) ---
+const PREVIEW_PAGE_COUNT = 2;
+const PREVIEW_WIDTH = 560;
+const PREVIEW_CROP = 0.66;
+const PREVIEW_CACHE_MAX = 60;
+const PREVIEW_CACHE_TTL = 6 * 60 * 60 * 1000;
+const PDF_STANDARD_FONTS = path.join(__dirname, 'node_modules', 'pdfjs-dist', 'standard_fonts') + path.sep;
+const PDF_CMAPS = path.join(__dirname, 'node_modules', 'pdfjs-dist', 'cmaps') + path.sep;
+const previewCache = new Map();
+const previewJobs = new Map();
+const previewQueue = [];
+let previewActive = 0;
+
+// Rendering is CPU heavy, so cap how many PDFs we rasterise at once.
+function runPreviewLimited(task) {
+  return new Promise((resolve, reject) => {
+    const start = () => {
+      previewActive++;
+      task().then(resolve, reject).finally(() => {
+        previewActive--;
+        const next = previewQueue.shift();
+        if (next) next();
+      });
+    };
+    if (previewActive < 2) start();
+    else previewQueue.push(start);
+  });
+}
+
+function drawPreviewWatermark(ctx, width, height) {
+  ctx.save();
+  ctx.globalAlpha = 0.07;
+  ctx.fillStyle = '#455f52';
+  ctx.font = `700 ${Math.max(14, Math.round(width / 26))}px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.translate(width / 2, height / 2);
+  ctx.rotate(-Math.PI / 6);
+  ctx.fillText('APERÇU · ANTI-TAJWIH', 0, 0);
+  ctx.restore();
+}
+
+async function renderDocumentPreview(docId, filePath) {
+  const cached = previewCache.get(docId);
+  if (cached && Date.now() - cached.at < PREVIEW_CACHE_TTL) return cached.data;
+  previewCache.delete(docId);
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 25000);
+  let bytes;
+  try {
+    const response = await fetch(filePath, { signal: controller.signal });
+    if (!response.ok) throw new Error(`fetch ${response.status}`);
+    const buffer = Buffer.from(await response.arrayBuffer());
+    if (buffer.length > 40 * 1024 * 1024) throw new Error('file too large');
+    if (buffer.subarray(0, 5).toString() !== '%PDF-') throw new Error('not a pdf');
+    bytes = new Uint8Array(buffer);
+  } finally {
+    clearTimeout(timer);
+  }
+
+  const pdf = await pdfjsLib.getDocument({
+    data: bytes,
+    standardFontDataUrl: PDF_STANDARD_FONTS,
+    cMapUrl: PDF_CMAPS,
+    cMapPacked: true,
+    isEvalSupported: false
+  }).promise;
+
+  const pageCount = pdf.numPages || 0;
+  const pages = [];
+  try {
+    const total = Math.min(PREVIEW_PAGE_COUNT, pageCount);
+    for (let n = 1; n <= total; n++) {
+      const page = await pdf.getPage(n);
+      const base = page.getViewport({ scale: 1 });
+      const viewport = page.getViewport({ scale: PREVIEW_WIDTH / base.width });
+      const full = createCanvas(Math.max(1, Math.ceil(viewport.width)), Math.max(1, Math.ceil(viewport.height)));
+      const fullCtx = full.getContext('2d');
+      fullCtx.fillStyle = '#ffffff';
+      fullCtx.fillRect(0, 0, full.width, full.height);
+      await page.render({ canvasContext: fullCtx, viewport }).promise;
+      page.cleanup();
+
+      // Keep only the top of each page: enough to tease, light enough to ship.
+      const cropHeight = Math.max(1, Math.round(full.height * PREVIEW_CROP));
+      const shot = createCanvas(full.width, cropHeight);
+      const shotCtx = shot.getContext('2d');
+      shotCtx.drawImage(full, 0, 0, full.width, cropHeight, 0, 0, full.width, cropHeight);
+      drawPreviewWatermark(shotCtx, shot.width, shot.height);
+      pages.push(shot.toBuffer('image/jpeg', 0.68).toString('base64'));
+    }
+  } finally {
+    await pdf.destroy().catch(() => {});
+  }
+
+  const data = { pageCount, pages };
+  previewCache.set(docId, { data, at: Date.now() });
+  while (previewCache.size > PREVIEW_CACHE_MAX) {
+    previewCache.delete(previewCache.keys().next().value);
+  }
+  return data;
+}
+
+function getDocumentPreview(docId, filePath) {
+  if (previewJobs.has(docId)) return previewJobs.get(docId);
+  const job = runPreviewLimited(() => renderDocumentPreview(docId, filePath))
+    .finally(() => previewJobs.delete(docId));
+  previewJobs.set(docId, job);
+  return job;
+}
+
+app.get('/api/documents/:docId/preview', async (req, res) => {
+  const { docId } = req.params;
+  try {
+    const { data: doc, error } = await supabase
+      .from('documents')
+      .select('id, file_path, approved, author')
+      .eq('id', docId)
+      .maybeSingle();
+    if (error) return res.status(500).json({ error: 'Preview lookup failed.' });
+    if (!doc) return res.status(404).json({ error: 'Document not found.' });
+    if (!doc.file_path) return res.status(404).json({ error: 'No file attached.' });
+    // Pending documents stay private to their uploader.
+    if (doc.approved !== true && doc.author?.toLowerCase() !== (req.user || '').toLowerCase()) {
+      return res.status(404).json({ error: 'Document not found.' });
+    }
+    const preview = await getDocumentPreview(docId, doc.file_path);
+    res.set('Cache-Control', 'public, max-age=21600');
+    return res.json(preview);
+  } catch (err) {
+    console.error('Document preview failed:', docId, err && err.message);
+    return res.status(502).json({ error: 'Preview unavailable.' });
+  }
 });
 
 // --- DOWNLOAD DOCUMENT ---
