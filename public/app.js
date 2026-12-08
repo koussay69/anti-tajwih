@@ -1015,7 +1015,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <div class="stat-box"><strong>${t('admin.users')}</strong> ${stats.totalUsers || 0}</div>
                 <div class="stat-box"><strong>${t('admin.documents')}</strong> ${stats.totalDocs || 0}</div>
                 <div class="stat-box"><strong>${t('admin.bounties')}</strong> ${stats.totalBounties || 0}</div>
-                <div class="stat-box" style="border:2px solid #2ecc71;"><strong>${t('admin.online')}</strong> ${online.online || 0}</div>
+                <div class="stat-box" style="border:2px solid var(--success);"><strong>${t('admin.online')}</strong> ${online.online || 0}</div>
             `;
 
             const pendingDiv = document.getElementById('admin-pending-docs');
@@ -1027,8 +1027,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                         <span><strong>${d.title}</strong> ${t('card.by')} ${d.author}</span>
                         <span>${tagLabel(d.filiere)} ${tagLabel(d.niveau)} ${tagLabel(d.matiere)} ${tagLabel(d.type)}</span>
                         <div class="admin-user-actions">
-                            <button class="unlock-action-btn admin-approve-btn" data-docid="${d.id}" style="background:green;">${t('admin.approve')}</button>
-                            <button class="unlock-action-btn admin-reject-pending-btn" data-docid="${d.id}" style="background:#dc3545;">${t('admin.reject')}</button>
+                            <button class="unlock-action-btn admin-approve-btn" data-docid="${d.id}" style="background:var(--success);color:#fff;">${t('admin.approve')}</button>
+                            <button class="unlock-action-btn admin-reject-pending-btn" data-docid="${d.id}" style="background:var(--danger);color:#fff;">${t('admin.reject')}</button>
                         </div>
                     </div>
                 `).join('');
@@ -1073,9 +1073,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <div class="admin-user-actions">
                         <input type="number" class="admin-token-input" id="token-input-${u.username}" value="0" style="width:70px;">
                         <button class="unlock-action-btn admin-token-btn" data-user="${u.username}">${t('admin.adjust')}</button>
-                        <button class="unlock-action-btn admin-ban-btn" data-user="${u.username}" data-banned="${u.banned}" style="${u.banned ? 'background:green;' : 'background:#dc3545;'}">${u.banned ? t('admin.unban') : t('admin.ban')}</button>
-                        <button class="unlock-action-btn admin-delete-docs-btn" data-user="${u.username}" style="background:#dc3545;">${t('admin.deleteAllDocs')}</button>
-                        <button class="unlock-action-btn admin-delete-account-btn" data-user="${u.username}" style="background:#8b0000;">${t('admin.deleteAccount')}</button>
+                        <button class="unlock-action-btn admin-ban-btn" data-user="${u.username}" data-banned="${u.banned}" style="${u.banned ? 'background:var(--success);color:#fff;' : 'background:var(--danger);color:#fff;'}">${u.banned ? t('admin.unban') : t('admin.ban')}</button>
+                        <button class="unlock-action-btn admin-delete-docs-btn" data-user="${u.username}" style="background:var(--danger);color:#fff;">${t('admin.deleteAllDocs')}</button>
+                        <button class="unlock-action-btn admin-delete-account-btn" data-user="${u.username}" style="background:var(--danger-strong);color:#fff;">${t('admin.deleteAccount')}</button>
                     </div>
                 </div>
             `).join('');
@@ -1168,12 +1168,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                 flaggedDocsDiv.innerHTML = `<p style="opacity:0.6;">${t('admin.noFlaggedDocs')}</p>`;
             } else {
                 flaggedDocsDiv.innerHTML = flaggedDocs.map(d => `
-                    <div class="admin-user-row" style="flex-wrap:wrap; border-left: 4px solid #dc3545;">
+                    <div class="admin-user-row" style="flex-wrap:wrap; border-left: 4px solid var(--danger);">
                         <span><strong>${d.title}</strong> ${t('card.by')} ${d.author}</span>
                         <span>${d.reportCount} ${t('admin.flaggedDocCount')}</span>
                         <span>${tagLabel(d.filiere)} ${tagLabel(d.niveau)} ${tagLabel(d.matiere)} ${tagLabel(d.type)}</span>
                         <div class="admin-user-actions">
-                            <button class="unlock-action-btn admin-resolve-flagged-btn" data-docid="${d.id}" style="background:#dc3545;">${t('admin.resolve')}</button>
+                            <button class="unlock-action-btn admin-resolve-flagged-btn" data-docid="${d.id}" style="background:var(--danger);color:#fff;">${t('admin.resolve')}</button>
                         </div>
                     </div>
                 `).join('');
@@ -1204,11 +1204,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                 flaggedAuthorsDiv.innerHTML = `<p style="opacity:0.6;">${t('admin.noFlaggedAuthors')}</p>`;
             } else {
                 flaggedAuthorsDiv.innerHTML = flaggedAuthors.map(a => `
-                    <div class="admin-user-row" style="flex-wrap:wrap; border-left: 4px solid #dc3545;">
+                    <div class="admin-user-row" style="flex-wrap:wrap; border-left: 4px solid var(--danger);">
                         <span><strong>${t('admin.flaggedAuthor')}</strong> ${a.username} (${a.flaggedDocCount} ${t('admin.flaggedDocCount2')})</span>
                         <span>${t('misc.tokens')}: ${a.tokens}</span>
                         <div class="admin-user-actions">
-                            <button class="unlock-action-btn admin-ban-flagged-btn" data-user="${a.username}" data-banned="${a.banned}" style="${a.banned ? 'background:green;' : 'background:#dc3545;'}">${a.banned ? t('admin.unban') : t('admin.banAuthor')}</button>
+                            <button class="unlock-action-btn admin-ban-flagged-btn" data-user="${a.username}" data-banned="${a.banned}" style="${a.banned ? 'background:var(--success);color:#fff;' : 'background:var(--danger);color:#fff;'}">${a.banned ? t('admin.unban') : t('admin.banAuthor')}</button>
                         </div>
                     </div>
                 `).join('');
@@ -1363,7 +1363,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // --- DYNAMIC CARD BUILDER GENERATORS ---
     function renderStars(rating) {
-        const full = '<span style="color:var(--star-color,#f5b342)">★</span>';
+        const full = '<span style="color:var(--star-color, #c8a35a)">★</span>';
         const empty = '<span style="color:var(--text-muted)">☆</span>';
         let html = '<span class="star-display">';
         for (let i = 1; i <= 5; i++) {
@@ -1374,7 +1374,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 html += empty;
             } else {
                 const pct = Math.round(fill * 100);
-                html += `<span style="display:inline-block;position:relative;width:1em;height:1em;color:var(--text-muted);vertical-align:baseline;">☆<span style="position:absolute;left:0;top:0;overflow:hidden;width:${pct}%;color:var(--star-color,#f5b342);white-space:nowrap;">★</span></span>`;
+                html += `<span style="display:inline-block;position:relative;width:1em;height:1em;color:var(--text-muted);vertical-align:baseline;">☆<span style="position:absolute;left:0;top:0;overflow:hidden;width:${pct}%;color:var(--star-color, #c8a35a);white-space:nowrap;">★</span></span>`;
             }
         }
         html += '</span>';
@@ -1401,7 +1401,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
-    const COMMENT_AVATAR_COLORS = ['#e91e63', '#9c27b0', '#3f51b5', '#0288d1', '#00897b', '#43a047', '#f4511e', '#6d4c41'];
+    const COMMENT_AVATAR_COLORS = ['#6f8a7b', '#7183a0', '#9a7f92', '#a8827a', '#5f8c86', '#a58f63', '#7d7aa0', '#8a8f6a'];
     function commentAvatarColor(name) {
         const s = String(name || '?');
         let h = 0;
@@ -1496,8 +1496,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             ? `<a href="#" class="author-link" data-author="${esc(doc.author)}">${esc(doc.author)}</a>`
             : `<strong>${esc(doc.author)}</strong>`;
         const statusHtml = !doc.approved && opts.showPending !== false
-            ? `<span class="lock-indicator status-text" style="color:orange;">${t('card.pending')}</span>`
-            : `<span class="lock-indicator status-text" style="${!isDocLockedForSession ? 'color: green;' : ''}">${isDocLockedForSession ? t('card.locked') : t('card.unlocked')}</span>`;
+            ? `<span class="lock-indicator status-text" style="color:var(--warning-text);">${t('card.pending')}</span>`
+            : `<span class="lock-indicator status-text" style="${!isDocLockedForSession ? 'color: var(--success-text);' : ''}">${isDocLockedForSession ? t('card.locked') : t('card.unlocked')}</span>`;
         const commentsHtml = visibleRoots.length
             ? visibleRoots.map(c => commentItemHtml(c, c.id, expanded)).join('')
             : `<p class="comment-empty">${t('card.noComments')}</p>`;
@@ -1552,7 +1552,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             <div class="card-footer">
                 ${isDocLockedForSession ? `<button class="buy-document-trigger unlock-action-btn">${t('card.unlockBtn')}</button>` : ''}
                 ${!isDocLockedForSession && doc.hasFile ? `<a class="unlock-action-btn download-btn" href="${downloadHref}" target="_blank" style="text-decoration:none; display:inline-block;">${t('card.download')}</a>` : ''}
-                ${state.user && (doc.author === state.user || state.admin) ? `<button class="delete-doc-btn unlock-action-btn" style="background:var(--light-error, #dc3545);">${t('card.delete')}</button>` : ''}
+                ${state.user && (doc.author === state.user || state.admin) ? `<button class="delete-doc-btn unlock-action-btn" style="background:var(--danger);color:#fff;">${t('card.delete')}</button>` : ''}
                 ${!isDocLockedForSession && state.user && doc.author !== state.user ? `<button class="report-doc-btn unlock-action-btn" data-docid="${doc.id}">${t('card.report')}</button>` : ''}
             </div>
         `;
@@ -1724,7 +1724,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         <div class="comment-item" style="padding: 12px; background: var(--bg-tray); border-left: 3px solid ${ans.winner ? 'green' : 'var(--glow-secondary)'}; margin-top: 10px;${ans.winner ? ' border-left-width: 5px;' : ''}">
                             <strong>${esc(ans.user)}:</strong> ${esc(ans.text)}
                             <div style="font-size:12px; margin-top:6px; color:var(--text-main); font-weight:500;">${t('bounty.sharedAnswer')} ${ans.fileName && ans.fileName.startsWith('http') ? `<a href="${ans.fileName}" target="_blank" style="color:var(--glow-color); text-decoration:underline;">${esc(ans.fileName.split('/').pop())}</a>` : `<span style="color:var(--glow-color);">${esc(ans.fileName) || t('misc.noFile')}</span>`}</div>
-                            ${ans.winner ? `<span style="color:green; font-size:12px; display:block; margin-top:6px; font-weight:700;">${t('bounty.bestAnswer')}</span>` : ''}
+                            ${ans.winner ? `<span style="color:var(--success-text); font-size:12px; display:block; margin-top:6px; font-weight:700;">${t('bounty.bestAnswer')}</span>` : ''}
                             ${!bounty.settled && isAuthor ? `<button class="accept-answer-btn unlock-action-btn" data-answer-id="${esc(ans.id)}" style="margin-top:8px; width:100%;">${t('bounty.selectBest')}</button>` : ''}
                         </div>
                     `).join('') : ''}
@@ -1733,8 +1733,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <span class="ticket-user">${t('bounty.by')} ${bounty.author === state.user ? t('bounty.you') : esc(bounty.author)}</span>
                     <div style="display:flex;gap:6px;flex-wrap:wrap;">
                         ${!bounty.settled ? `<button class="unlock-action-btn provide-answer-trigger">${t('bounty.provideAnswer')}</button>` : ''}
-                        ${state.user && !isAuthor ? `<button class="report-bounty-btn unlock-action-btn" data-bounty-id="${esc(bounty.id)}" style="background:var(--alert-red);border-color:var(--alert-red);color:#fff;">${t('card.report')}</button>` : ''}
-                        ${isAuthor || state.admin ? `<button class="delete-bounty-btn unlock-action-btn" data-bounty-id="${esc(bounty.id)}" style="background:#555;border-color:#555;color:#fff;">${t('card.delete')}</button>` : ''}
+                        ${state.user && !isAuthor ? `<button class="report-bounty-btn unlock-action-btn" data-bounty-id="${esc(bounty.id)}" style="background:var(--warning);border-color:var(--warning);color:#fff;">${t('card.report')}</button>` : ''}
+                        ${isAuthor || state.admin ? `<button class="delete-bounty-btn unlock-action-btn" data-bounty-id="${esc(bounty.id)}" style="background:var(--danger);border-color:var(--danger);color:#fff;">${t('card.delete')}</button>` : ''}
                     </div>
                 </div>
             `;
