@@ -75,6 +75,10 @@ window.translations = {
     "card.viewReviews":"View Reviews & Comments ({count})","card.commentPlaceholder":"Ask a question or leave a review...",
     "card.send":"Send","card.unlockBtn":"Unlock (-1 Token)","card.download":"⬇ Download PDF","card.delete":"🗑 Delete","card.report":"⚑ Report","card.edit":"Edit","card.save":"Save","card.cancel":"Cancel","card.you":"You","card.deleteComment":"Delete",
     "card.by":"By:","card.byYou":"You","card.reviews":"reviews","card.noReviews":"No reviews yet",
+    "card.like":"Like","card.dislike":"Dislike","card.comment":"Comment","card.writeComment":"Write a comment...","card.post":"Post",
+    "card.likes":"{count} likes","card.likeOne":"1 like","card.likedYou":"You liked this","card.likedYouAndOne":"You and 1 other","card.likedYouAnd":"You and {count} others",
+    "card.reply":"Reply","card.replyingTo":"Replying to {name}","card.editing":"Editing your comment","card.viewAllComments":"View all {count} comments","card.hideComments":"Hide comments",
+    "card.noComments":"No comments yet","card.repliesCount":"{count} replies","card.replyOne":"1 reply",
     "bounty.settled":"✅ Settled","bounty.placed":"💰 Bounty Placed","bounty.by":"By:","bounty.you":"You",
     "bounty.bestAnswer":"🏆 Best Answer — Bounty Settled ✓ (+3 Tokens)","bounty.sharedAnswer":"📎 Shared Answer:","bounty.refAttached":"📎 Reference Attached:","bounty.empty":"No problems posted yet. Be the first to ask!",
     "author.documentsBy":"Documents by",
@@ -240,6 +244,10 @@ window.translations = {
     "card.viewReviews":"Voir les Avis ({count})","card.commentPlaceholder":"Posez une question ou laissez un avis...",
     "card.send":"Envoyer","card.unlockBtn":"Débloquer (-1 Jeton)","card.download":"⬇ Télécharger PDF","card.delete":"🗑 Supprimer","card.report":"⚑ Signaler","card.edit":"Modifier","card.save":"Enregistrer","card.cancel":"Annuler","card.you":"Vous","card.deleteComment":"Supprimer",
     "card.by":"Par :","card.byYou":"Vous","card.reviews":"avis","card.noReviews":"Aucun avis",
+    "card.like":"J'aime","card.dislike":"Je n'aime pas","card.comment":"Commenter","card.writeComment":"Écrire un commentaire...","card.post":"Publier",
+    "card.likes":"{count} j'aime","card.likeOne":"1 j'aime","card.likedYou":"Vous aimez ça","card.likedYouAndOne":"Vous et 1 autre","card.likedYouAnd":"Vous et {count} autres",
+    "card.reply":"Répondre","card.replyingTo":"Réponse à {name}","card.editing":"Modification de votre commentaire","card.viewAllComments":"Voir les {count} commentaires","card.hideComments":"Masquer les commentaires",
+    "card.noComments":"Pas encore de commentaires","card.repliesCount":"{count} réponses","card.replyOne":"1 réponse",
     "bounty.settled":"✅ Résolue","bounty.placed":"💰 Demande Active","bounty.by":"Par :","bounty.you":"Vous",
     "bounty.bestAnswer":"🏆 Meilleure Réponse — Demande Résolue ✓ (+3 Jetons)","bounty.sharedAnswer":"📎 Réponse fournie :","bounty.refAttached":"📎 Référence jointe :","bounty.empty":"Aucun problème posté pour l'instant. Soyez le premier à demander !",
     "author.documentsBy":"Documents par",
@@ -410,6 +418,10 @@ window.translations = {
     "card.viewReviews":"عرض التقييمات ({count})","card.commentPlaceholder":"اطرح سؤالاً أو اترك تقييماً...",
     "card.send":"إرسال","card.unlockBtn":"فتح (نقطة واحدة)","card.download":"⬇ تحميل PDF","card.delete":"🗑 حذف","card.report":"⚑ إبلاغ","card.edit":"تعديل","card.save":"حفظ","card.cancel":"إلغاء","card.you":"أنت","card.deleteComment":"حذف",
     "card.by":"بواسطة :","card.byYou":"أنت","card.reviews":"تقييم","card.noReviews":"لا توجد تقييمات",
+    "card.like":"أعجبني","card.dislike":"لم يعجبني","card.comment":"تعليق","card.writeComment":"اكتب تعليقاً...","card.post":"نشر",
+    "card.likes":"{count} إعجاب","card.likeOne":"إعجاب واحد","card.likedYou":"أعجبك هذا","card.likedYouAndOne":"أنت وشخص آخر","card.likedYouAnd":"أنت و{count} آخرين",
+    "card.reply":"رد","card.replyingTo":"الرد على {name}","card.editing":"تعديل تعليقك","card.viewAllComments":"عرض كل التعليقات ({count})","card.hideComments":"إخفاء التعليقات",
+    "card.noComments":"لا توجد تعليقات بعد","card.repliesCount":"{count} ردود","card.replyOne":"رد واحد",
     "bounty.settled":"✅ تم الحل","bounty.placed":"💰 طلب نشط","bounty.by":"بواسطة :","bounty.you":"أنت",
     "bounty.bestAnswer":"🏆 أفضل إجابة — تمت التسوية ✓ (+3 نقاط)","bounty.sharedAnswer":"📎 الإجابة :","bounty.refAttached":"📎 المرجع :","bounty.empty":"لا توجد مشاكل منشورة بعد. كن أول من يطلب!",
     "author.documentsBy":"وثائق بواسطة",
@@ -704,6 +716,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     let forceVaultRender = false;
     let lastVaultData = null;
     let vaultLoadSeq = 0;
+    const openCommentTrays = new Set();
+    const commentDrafts = new Map();
     const API_URL = window.location.origin + '/api';
 
     // Cheap fingerprint of the data the UI renders. Lets periodic polling skip
@@ -711,9 +725,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     function vaultSignature(data) {
         const st = data.state || {};
         const docs = (data.documents || []).map(d => [
-            d.id, d.score || 0, d.locked ? 1 : 0, d.approved ? 1 : 0, d.userVote || '',
+            d.id, d.score || 0, d.locked ? 1 : 0, d.approved ? 1 : 0, d.userVote || '', d.upCount || 0, d.downCount || 0,
             Math.round((d.avgRating || 0) * 10),
-            d.comments ? d.comments.map(c => c.user + ':' + (c.rating || 0) + ':' + (c.text || '')).join('/') : ''
+            d.comments ? d.comments.map(c => (c.id || '') + ':' + (c.parentId || '') + ':' + (c.likeCount || 0) + ':' + (c.liked ? 1 : 0) + ':' + (c.text || '')).join('/') : ''
         ].join(',')).join('|');
         const bounties = (data.bounties || []).map(b => [
             b.id, b.settled ? 1 : 0,
@@ -1367,6 +1381,183 @@ document.addEventListener('DOMContentLoaded', async () => {
         return html;
     }
 
+    // Relative timestamp for social-style comments ("2h ago", "الآن", ...).
+    function relativeTime(iso) {
+        if (!iso) return '';
+        const then = new Date(iso).getTime();
+        if (!Number.isFinite(then)) return '';
+        const lang = ({ EN: 'en', FR: 'fr', AR: 'ar' })[window.currentLang] || 'en';
+        const diffSeconds = Math.round((then - Date.now()) / 1000);
+        try {
+            const rtf = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' });
+            const abs = Math.abs(diffSeconds);
+            if (abs < 60) return rtf.format(Math.round(diffSeconds), 'second');
+            if (abs < 3600) return rtf.format(Math.round(diffSeconds / 60), 'minute');
+            if (abs < 86400) return rtf.format(Math.round(diffSeconds / 3600), 'hour');
+            if (abs < 604800) return rtf.format(Math.round(diffSeconds / 86400), 'day');
+            return new Date(then).toLocaleDateString(lang, { day: 'numeric', month: 'short' });
+        } catch {
+            return '';
+        }
+    }
+
+    const COMMENT_AVATAR_COLORS = ['#e91e63', '#9c27b0', '#3f51b5', '#0288d1', '#00897b', '#43a047', '#f4511e', '#6d4c41'];
+    function commentAvatarColor(name) {
+        const s = String(name || '?');
+        let h = 0;
+        for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+        return COMMENT_AVATAR_COLORS[h % COMMENT_AVATAR_COLORS.length];
+    }
+
+    function commentAvatarHtml(user) {
+        if (state.user && user === state.user && state.avatar_url) {
+            return `<div class="comment-avatar"><img src="${esc(state.avatar_url)}" alt=""></div>`;
+        }
+        const name = String(user || '?').trim() || '?';
+        return `<div class="comment-avatar" style="background:${commentAvatarColor(name)}">${esc(name.charAt(0).toUpperCase())}</div>`;
+    }
+
+    const HEART_LINE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12.6 12 20l-7.5-7.4A5 5 0 0 1 12 5a5 5 0 0 1 7.5 7.6Z"/></svg>';
+    const HEART_FILL = '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M19.5 12.6 12 20l-7.5-7.4A5 5 0 0 1 12 5a5 5 0 0 1 7.5 7.6Z"/></svg>';
+
+    function threadComments(flat) {
+        const nodes = (flat || []).map(c => ({ ...c, replies: [] }));
+        const byId = new Map(nodes.filter(n => n.id != null).map(n => [n.id, n]));
+        const roots = [];
+        nodes.forEach(n => {
+            const parent = n.parentId && byId.get(n.parentId);
+            if (parent && parent !== n) parent.replies.push(n);
+            else roots.push(n);
+        });
+        const byTime = (a, b) => {
+            const ta = a.created_at ? Date.parse(a.created_at) : 0;
+            const tb = b.created_at ? Date.parse(b.created_at) : 0;
+            if (ta !== tb) return ta - tb;
+            return (Number(a.id) || 0) - (Number(b.id) || 0);
+        };
+        roots.sort(byTime);
+        roots.forEach(r => r.replies.sort(byTime));
+        return roots;
+    }
+
+    function commentItemHtml(c, rootId, expanded) {
+        const isOwn = state.user && c.user === state.user;
+        const when = relativeTime(c.created_at);
+        const replyCount = (c.replies || []).length;
+        const repliesHtml = expanded && replyCount
+            ? `<div class="comment-replies">${c.replies.map(r => commentItemHtml(r, rootId, false)).join('')}</div>`
+            : '';
+        const replyHint = !expanded && replyCount
+            ? `<span class="comment-time">${replyCount === 1 ? t('card.replyOne') : t('card.repliesCount', { count: replyCount })}</span>`
+            : '';
+        return `<div class="comment-item comment-row${c.parentId ? ' comment-reply' : ''}" data-comment-id="${esc(c.id)}" data-root-id="${esc(rootId)}" data-comment-user="${esc(c.user)}">
+            ${commentAvatarHtml(c.user)}
+            <div class="comment-main">
+                <div class="comment-bubble">
+                    <div class="comment-head">
+                        <strong class="comment-name">${esc(isOwn ? t('card.you') : c.user)}</strong>
+                        ${c.rating ? `<span class="comment-stars">${renderStars(c.rating)}</span>` : ''}
+                    </div>
+                    <div class="comment-text">${esc(c.text)}</div>
+                </div>
+                <div class="comment-meta">
+                    ${when ? `<span class="comment-time">${esc(when)}</span>` : ''}
+                    <button type="button" class="comment-action-btn comment-like-btn${c.liked ? ' liked' : ''}" data-comment-id="${esc(c.id)}">${c.liked ? HEART_FILL : HEART_LINE}${c.likeCount ? `<span>${c.likeCount}</span>` : ''}</button>
+                    <button type="button" class="comment-action-btn reply-comment-btn">${t('card.reply')}</button>
+                    ${isOwn ? `<button type="button" class="comment-action-btn edit-comment-btn">${t('card.edit')}</button>
+                    <button type="button" class="comment-action-btn delete-comment-btn" data-comment-id="${esc(c.id)}">${t('card.deleteComment')}</button>` : ''}
+                    ${replyHint}
+                </div>
+                ${repliesHtml}
+            </div>
+        </div>`;
+    }
+
+    const SOCIAL_ICONS = {
+        like: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>',
+        dislike: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></svg>',
+        comment: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>'
+    };
+
+    // Shared card body so the browse feed and author profiles stay identical.
+    function docCardInnerHtml(doc, opts = {}) {
+        const linkAuthor = opts.linkAuthor !== false;
+        const downloadUserParam = opts.downloadUserParam === true;
+        const isDocLockedForSession = opts.locked !== undefined ? opts.locked : (state.user ? doc.locked : true);
+        const comments = doc.comments || [];
+        const upActive = doc.userVote === 'up';
+        const downActive = doc.userVote === 'down';
+        const thread = threadComments(comments);
+        const expanded = openCommentTrays.has(doc.id);
+        const commentCount = comments.length;
+        const visibleRoots = expanded || thread.length <= 2 ? thread : thread.slice(-2);
+        const avg = Number(doc.avgRating) || 0;
+        const authorHtml = linkAuthor
+            ? `<a href="#" class="author-link" data-author="${esc(doc.author)}">${esc(doc.author)}</a>`
+            : `<strong>${esc(doc.author)}</strong>`;
+        const statusHtml = !doc.approved && opts.showPending !== false
+            ? `<span class="lock-indicator status-text" style="color:orange;">${t('card.pending')}</span>`
+            : `<span class="lock-indicator status-text" style="${!isDocLockedForSession ? 'color: green;' : ''}">${isDocLockedForSession ? t('card.locked') : t('card.unlocked')}</span>`;
+        const commentsHtml = visibleRoots.length
+            ? visibleRoots.map(c => commentItemHtml(c, c.id, expanded)).join('')
+            : `<p class="comment-empty">${t('card.noComments')}</p>`;
+        const threadToggle = thread.length > 2
+            ? `<button type="button" class="thread-toggle">${expanded ? t('card.hideComments') : t('card.viewAllComments', { count: commentCount })}</button>`
+            : '';
+        const composerHtml = `<div class="comment-input-box">
+                   ${commentAvatarHtml(state.user || '')}
+                   <div class="comment-input-main">
+                       <div class="reply-context hidden">
+                           <span class="reply-context-label"></span>
+                           <button type="button" class="comment-action-btn cancel-reply-btn">${t('card.cancel')}</button>
+                       </div>
+                       <div class="comment-input-row">
+                           <input type="text" class="inline-comment-input" placeholder="${t('card.writeComment')}">
+                           <button class="post-comment-btn">${t('card.post')}</button>
+                       </div>
+                   </div>
+               </div>`;
+        const downloadHref = `${API_URL}/documents/download/${doc.id}${downloadUserParam ? `?user=${encodeURIComponent(state.user || '')}` : ''}`;
+
+        return `
+            <div class="card-meta-top">
+                <span class="doc-subject">${esc(doc.subject)}</span>
+                ${statusHtml}
+            </div>
+            <h3 class="doc-title">${esc(doc.title)}</h3>
+            <p class="doc-author">${t('card.by')} ${authorHtml} • ${avg ? `${renderStars(avg)} ${avg.toFixed(1)}/5 (${commentCount} ${t('card.reviews')})` : (commentCount ? `${commentCount} ${t('card.reviews')}` : t('card.noReviews'))}</p>
+            <div class="doc-tags">${doc.filiere ? `<span class="tag tag-filiere">${esc(tagLabel(doc.filiere))}</span>` : ''}${doc.niveau ? `<span class="tag tag-niveau">${esc(tagLabel(doc.niveau))}</span>` : ''}${doc.matiere ? `<span class="tag tag-matiere">${esc(tagLabel(doc.matiere))}</span>` : ''}${doc.type ? `<span class="tag tag-type">${esc(tagLabel(doc.type))}</span>` : ''}</div>
+            <div class="card-social-bar">
+                <button class="vote-arrow social-action up${upActive ? ' active' : ''}" aria-pressed="${upActive}" aria-label="${t('card.like')}">
+                    <span class="social-action-icon" aria-hidden="true">${SOCIAL_ICONS.like}</span>
+                    <span class="social-action-label">${t('card.like')}</span>
+                    <span class="social-action-count">${doc.upCount || 0}</span>
+                </button>
+                <button class="vote-arrow social-action down${downActive ? ' active' : ''}" aria-pressed="${downActive}" aria-label="${t('card.dislike')}">
+                    <span class="social-action-icon" aria-hidden="true">${SOCIAL_ICONS.dislike}</span>
+                    <span class="social-action-label">${t('card.dislike')}</span>
+                    <span class="social-action-count">${doc.downCount || 0}</span>
+                </button>
+                <button class="toggle-comments-btn social-action" aria-expanded="${expanded}" aria-label="${t('card.comment')}">
+                    <span class="social-action-icon" aria-hidden="true">${SOCIAL_ICONS.comment}</span>
+                    <span class="social-action-label">${t('card.comment')}</span>
+                    <span class="social-action-count">${commentCount}</span>
+                </button>
+            </div>
+            <div class="card-comments-tray">
+                ${threadToggle}
+                <div class="comments-list">${commentsHtml}</div>
+                ${composerHtml}
+            </div>
+            <div class="card-footer">
+                ${isDocLockedForSession ? `<button class="buy-document-trigger unlock-action-btn">${t('card.unlockBtn')}</button>` : ''}
+                ${!isDocLockedForSession && doc.hasFile ? `<a class="unlock-action-btn download-btn" href="${downloadHref}" target="_blank" style="text-decoration:none; display:inline-block;">${t('card.download')}</a>` : ''}
+                ${state.user && (doc.author === state.user || state.admin) ? `<button class="delete-doc-btn unlock-action-btn" style="background:var(--light-error, #dc3545);">${t('card.delete')}</button>` : ''}
+                ${!isDocLockedForSession && state.user && doc.author !== state.user ? `<button class="report-doc-btn unlock-action-btn" data-docid="${doc.id}">${t('card.report')}</button>` : ''}
+            </div>
+        `;
+    }
+
     // Known curriculum values are stored in French; translate them for display.
     const TAG_I18N = {
         '1ère': 'filter.niveau.1ere', '2ème': 'filter.niveau.2eme',
@@ -1385,7 +1576,23 @@ document.addEventListener('DOMContentLoaded', async () => {
         return key ? t(key) : value;
     }
 
+    function captureCommentDrafts() {
+        commentDrafts.clear();
+        document.querySelectorAll('.doc-card').forEach(card => {
+            const input = card.querySelector('.inline-comment-input');
+            if (!input) return;
+            const text = input.value;
+            const replyTo = card.dataset.replyTo || '';
+            const replyUser = card.dataset.replyUser || '';
+            const editId = card.dataset.editCommentId || '';
+            if (text || replyTo || editId) {
+                commentDrafts.set(card.dataset.id, { text, replyTo, replyUser, editId });
+            }
+        });
+    }
+
     function renderDocuments(documents, targetSelector) {
+        captureCommentDrafts();
         if (!targetSelector && documents) recomputeTopDocIds(documents);
         const targetContainer = targetSelector ? document.querySelector(targetSelector) : document.getElementById('primary-feed-target');
         if (targetSelector && targetContainer) {
@@ -1421,75 +1628,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             card.dataset.search = [doc.title, doc.subject, doc.author, doc.filiere, doc.niveau, doc.matiere, doc.type]
                 .filter(Boolean).join(' ').toLowerCase();
 
-            const upActive = doc.userVote === 'up' ? ' active' : '';
-            const downActive = doc.userVote === 'down' ? ' active' : '';
-
-            const pendingTxt = t('card.pending');
-            const lockedTxt = t('card.locked');
-            const unlockedTxt = t('card.unlocked');
-            const userComment = state.user && doc.comments ? doc.comments.find(c => c.user === state.user) : null;
-            const userRating = userComment ? userComment.rating : 0;
-            const userText = userComment ? userComment.text : '';
-            const starHtml = (function() {
-                let h = '';
-                for (let i = 1; i <= 5; i++) {
-                    h += `<span class="star-option" data-rating="${i}">${i <= userRating ? '★' : '☆'}</span>`;
-                }
-                return h;
-            })();
-            card.innerHTML = `
-                <div class="card-meta-top">
-                    <span class="doc-subject">${esc(doc.subject)}</span>
-                    ${!doc.approved ? `<span class="lock-indicator status-text" style="color:orange;">${pendingTxt}</span>` : `<span class="lock-indicator status-text" style="${!isDocLockedForSession ? 'color: green;' : ''}">${isDocLockedForSession ? lockedTxt : unlockedTxt}</span>`}
-                </div>
-                <h3 class="doc-title">${esc(doc.title)}</h3>
-                <p class="doc-author">${t('card.by')} <a href="#" class="author-link" data-author="${esc(doc.author)}">${esc(doc.author)}</a> • ${renderStars(doc.avgRating)} ${doc.avgRating ? doc.avgRating.toFixed(1) + '/5 (' + doc.comments.length + ' ' + t('card.reviews') + ')' : t('card.noReviews')}</p>
-                <div class="doc-tags">${doc.filiere ? `<span class="tag tag-filiere">${esc(tagLabel(doc.filiere))}</span>` : ''}${doc.niveau ? `<span class="tag tag-niveau">${esc(tagLabel(doc.niveau))}</span>` : ''}${doc.matiere ? `<span class="tag tag-matiere">${esc(tagLabel(doc.matiere))}</span>` : ''}${doc.type ? `<span class="tag tag-type">${esc(tagLabel(doc.type))}</span>` : ''}</div>
-                <button class="toggle-comments-btn">${t('card.viewReviews', {count: doc.comments ? doc.comments.length : 0})}</button>
-                <div class="card-comments-tray hidden">
-                    <div class="comments-list">
-                        ${doc.comments ? doc.comments.map(c => {
-                            const isOwn = state.user && c.user === state.user;
-                            return `<div class="comment-item" data-comment-user="${esc(c.user)}">
-                                <strong>${isOwn ? t('card.you') : esc(c.user)}:</strong> ${c.rating ? renderStars(c.rating) + ' ' : ''}${esc(c.text)}
-                                ${isOwn ? `<span style="margin-left:8px; white-space:nowrap;">
-                                    <button class="edit-comment-btn unlock-action-btn" style="padding:2px 8px; font-size:11px;">${t('card.edit')}</button>
-                                    <button class="delete-comment-btn unlock-action-btn" style="padding:2px 8px; font-size:11px; background:#dc3545;">${t('card.deleteComment')}</button>
-                                </span>` : ''}
-                            </div>`;
-                        }).join('') : ''}
-                    </div>
-                    <div class="comment-input-box">
-                        ${userComment ? `
-                        <div class="comment-edit-form" style="display:none;">
-                            <div class="star-selector" style="margin-bottom:6px; font-size:22px; cursor:pointer; letter-spacing:3px;">
-                                ${starHtml}
-                            </div>
-                            <input type="text" placeholder="${t('card.commentPlaceholder')}" class="inline-comment-input" value="${userText ? userText.replace(/"/g, '&quot;') : ''}">
-                            <button class="save-comment-btn post-comment-btn">${t('card.save')}</button>
-                            <button class="cancel-edit-btn unlock-action-btn" style="margin-left:6px;">${t('card.cancel')}</button>
-                        </div>
-                        ` : `
-                        <div class="star-selector" style="margin-bottom:6px; font-size:22px; cursor:pointer; letter-spacing:3px;">
-                            <span class="star-option" data-rating="1">☆</span><span class="star-option" data-rating="2">☆</span><span class="star-option" data-rating="3">☆</span><span class="star-option" data-rating="4">☆</span><span class="star-option" data-rating="5">☆</span>
-                        </div>
-                        <input type="text" placeholder="${t('card.commentPlaceholder')}" class="inline-comment-input">
-                        <button class="post-comment-btn">${t('card.send')}</button>
-                        `}
-                    </div>
-                </div>
-                <div class="card-footer">
-                    <div class="voting-system">
-                        <button class="vote-arrow up${upActive}">▲</button>
-                        <span class="vote-count">${doc.score || 0}</span>
-                        <button class="vote-arrow down${downActive}">▼</button>
-                    </div>
-                    ${isDocLockedForSession ? `<button class="buy-document-trigger unlock-action-btn">${t('card.unlockBtn')}</button>` : ''}
-                    ${!isDocLockedForSession && doc.hasFile ? `<a class="unlock-action-btn download-btn" href="${API_URL}/documents/download/${doc.id}?user=${encodeURIComponent(state.user || '')}" target="_blank" style="text-decoration:none; display:inline-block;">${t('card.download')}</a>` : ''}
-                    ${state.user && (doc.author === state.user || state.admin) ? `<button class="delete-doc-btn unlock-action-btn" style="background:var(--light-error, #dc3545); margin-left:6px;">${t('card.delete')}</button>` : ''}
-                    ${!isDocLockedForSession && state.user && doc.author !== state.user ? `<button class="report-doc-btn unlock-action-btn" style="margin-left:6px;" data-docid="${doc.id}">${t('card.report')}</button>` : ''}
-                </div>
-            `;
+            card.innerHTML = docCardInnerHtml(doc, { linkAuthor: true, downloadUserParam: true, locked: isDocLockedForSession });
 
             setupDocumentCardInteractions(card);
 
@@ -1614,8 +1753,29 @@ document.addEventListener('DOMContentLoaded', async () => {
                 body: JSON.stringify({ docId, user: state.user, direction })
             });
             const data = await res.json();
-            if (res.ok) {
-                renderDocuments(data.documents);
+            if (!res.ok) return;
+            const documents = data.documents || [];
+            const updatedDoc = documents.find(d => String(d.id) === String(docId));
+            // Keep the cached vault in sync so a language switch can't revert the vote.
+            if (updatedDoc && lastVaultData && Array.isArray(lastVaultData.documents)) {
+                const idx = lastVaultData.documents.findIndex(d => String(d.id) === String(docId));
+                if (idx >= 0) lastVaultData.documents[idx] = updatedDoc;
+            }
+            // Votes cast on an author profile must refresh that page, not the browse feed.
+            if (updatedDoc && cardElement.closest('#author-docs-target')) {
+                const fresh = document.createElement('div');
+                fresh.className = 'doc-card';
+                fresh.dataset.id = updatedDoc.id;
+                fresh.dataset.userVote = updatedDoc.userVote || '';
+                fresh.innerHTML = docCardInnerHtml(updatedDoc, {
+                    linkAuthor: false,
+                    downloadUserParam: false,
+                    locked: state.user ? updatedDoc.locked : true
+                });
+                setupDocumentCardInteractions(fresh);
+                cardElement.replaceWith(fresh);
+            } else {
+                renderDocuments(documents);
             }
         } catch (err) {
             showToast(t('toast.voteFailed'), "error");
@@ -1641,30 +1801,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     function initializeVotingSystem(cardElement) {
         const upBtn = cardElement.querySelector('.vote-arrow.up');
         const downBtn = cardElement.querySelector('.vote-arrow.down');
+        if (!upBtn && !downBtn) return;
 
-        if (!upBtn || !downBtn) return;
-
-        upBtn.addEventListener('click', () => {
+        function handleVote(direction) {
             if (!state.user) {
                 showToast(t('toast.signInToVote'), "error");
                 authModal.classList.add('open');
                 return;
             }
+            // YouTube-style: clicking the active vote clears it, the other vote switches.
             const currentVote = cardElement.dataset.userVote;
-            const newDirection = currentVote === 'up' ? null : 'up';
-            submitVote(cardElement, newDirection);
-        });
+            submitVote(cardElement, currentVote === direction ? null : direction);
+        }
 
-        downBtn.addEventListener('click', () => {
-            if (!state.user) {
-                showToast(t('toast.signInToVote'), "error");
-                authModal.classList.add('open');
-                return;
-            }
-            const currentVote = cardElement.dataset.userVote;
-            const newDirection = currentVote === 'down' ? null : 'down';
-            submitVote(cardElement, newDirection);
-        });
+        if (upBtn) upBtn.addEventListener('click', () => handleVote('up'));
+        if (downBtn) downBtn.addEventListener('click', () => handleVote('down'));
     }
 
     // --- CARD INTERACTION MECHANICS ---
@@ -1715,104 +1866,170 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
         }
 
-        if (toggleBtn && tray) {
-            toggleBtn.addEventListener('click', () => tray.classList.toggle('hidden'));
+        const replyContext = card.querySelector('.reply-context');
+        const replyLabel = card.querySelector('.reply-context-label');
+        const postBtnEl = card.querySelector('.post-comment-btn');
+
+        function setComposerMode({ replyTo, replyUser, editId, text }) {
+            card.dataset.replyTo = replyTo || '';
+            card.dataset.replyUser = replyUser || '';
+            card.dataset.editCommentId = editId || '';
+            if (inputField && text != null) inputField.value = text;
+            if (replyContext && replyLabel) {
+                if (editId) {
+                    replyLabel.textContent = t('card.editing');
+                    replyContext.classList.remove('hidden');
+                    if (postBtnEl) postBtnEl.textContent = t('card.save');
+                } else if (replyTo) {
+                    replyLabel.textContent = t('card.replyingTo', { name: replyUser || '' });
+                    replyContext.classList.remove('hidden');
+                    if (postBtnEl) postBtnEl.textContent = t('card.reply');
+                } else {
+                    replyContext.classList.add('hidden');
+                    if (postBtnEl) postBtnEl.textContent = t('card.post');
+                }
+            }
         }
 
-        const starSelector = card.querySelector('.star-selector');
-        let selectedRating = 0;
-        if (starSelector) {
-            const stars = starSelector.querySelectorAll('.star-option');
-            stars.forEach(s => { if (s.textContent === '★') selectedRating = parseInt(s.dataset.rating); });
-            stars.forEach(star => {
-                star.addEventListener('click', () => {
-                    selectedRating = parseInt(star.dataset.rating);
-                    stars.forEach((s, i) => {
-                        s.textContent = i < selectedRating ? '★' : '☆';
-                    });
-                });
+        function requireUser(messageKey) {
+            if (state.user) return true;
+            showToast(t(messageKey), "error");
+            authModal.classList.add('open');
+            return false;
+        }
+
+        const draft = commentDrafts.get(docId);
+        if (draft) setComposerMode(draft);
+
+        if (toggleBtn && inputField) {
+            toggleBtn.addEventListener('click', () => {
+                const parentId = card.parentElement && card.parentElement.id;
+                openCommentTrays.add(docId);
+                const docs = lastVaultData && lastVaultData.documents ? lastVaultData.documents : [];
+                renderDocuments(docs);
+                const scope = parentId ? document.getElementById(parentId) : document;
+                const fresh = scope && scope.querySelector(`.doc-card[data-id="${CSS.escape(docId)}"] .inline-comment-input`);
+                if (fresh) fresh.focus();
             });
         }
 
-        const cancelBtn = card.querySelector('.cancel-edit-btn');
-        const editForm = card.querySelector('.comment-edit-form');
-
-        card.querySelectorAll('.edit-comment-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const commentItem = btn.closest('.comment-item');
-                if (commentItem) commentItem.style.display = 'none';
-                if (editForm) editForm.style.display = 'block';
+        const threadToggle = card.querySelector('.thread-toggle');
+        if (threadToggle) {
+            threadToggle.addEventListener('click', () => {
+                if (openCommentTrays.has(docId)) openCommentTrays.delete(docId);
+                else openCommentTrays.add(docId);
+                const docs = lastVaultData && lastVaultData.documents ? lastVaultData.documents : [];
+                renderDocuments(docs);
             });
+        }
+
+        card.addEventListener('click', (event) => {
+            const likeBtn = event.target.closest('.comment-like-btn');
+            const replyBtn = event.target.closest('.reply-comment-btn');
+            const editBtn = event.target.closest('.edit-comment-btn');
+            const deleteBtnComment = event.target.closest('.delete-comment-btn');
+            if (!likeBtn && !replyBtn && !editBtn && !deleteBtnComment) return;
+            const item = event.target.closest('.comment-item');
+            if (!item) return;
+
+            if (likeBtn) {
+                if (!requireUser('toast.signInToVote')) return;
+                fetch(`${API_URL}/documents/comment/like`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ commentId: likeBtn.dataset.commentId })
+                }).then(async res => {
+                    const data = await res.json();
+                    if (res.ok) renderDocuments(data.documents);
+                    else showToast(data.error || t('toast.networkError'), 'error');
+                }).catch(() => showToast(t('toast.networkError'), 'error'));
+                return;
+            }
+
+            if (replyBtn) {
+                if (!requireUser('toast.signInToComment')) return;
+                const rootId = item.dataset.rootId || item.dataset.commentId;
+                setComposerMode({ replyTo: rootId, replyUser: item.dataset.commentUser, editId: '', text: inputField ? inputField.value : '' });
+                openCommentTrays.add(docId);
+                if (inputField) inputField.focus();
+                return;
+            }
+
+            if (editBtn) {
+                const textEl = item.querySelector('.comment-text');
+                setComposerMode({ replyTo: '', replyUser: '', editId: item.dataset.commentId, text: textEl ? textEl.textContent : '' });
+                if (inputField) inputField.focus();
+                return;
+            }
+
+            if (deleteBtnComment) {
+                if (!state.user) return;
+                fetch(`${API_URL}/documents/comment?commentId=${encodeURIComponent(deleteBtnComment.dataset.commentId)}`, { method: 'DELETE' })
+                    .then(async res => {
+                        const data = await res.json();
+                        if (res.ok) {
+                            renderDocuments(data.documents);
+                            showToast(t('toast.commentDeleted'), 'info');
+                        } else {
+                            showToast(data.error || t('toast.networkError'), 'error');
+                        }
+                    }).catch(() => showToast(t('toast.networkError'), 'error'));
+            }
         });
 
-        if (cancelBtn && editForm) {
-            cancelBtn.addEventListener('click', () => {
-                editForm.style.display = 'none';
-                card.querySelectorAll('.comment-item[data-comment-user="' + state.user + '"]').forEach(el => { el.style.display = ''; });
-            });
+        const cancelReply = card.querySelector('.cancel-reply-btn');
+        if (cancelReply) {
+            cancelReply.addEventListener('click', () => setComposerMode({ text: '' }));
         }
 
         const saveOrSendBtn = card.querySelector('.post-comment-btn');
-        if (saveOrSendBtn && inputField && list) {
-            saveOrSendBtn.addEventListener('click', async () => {
-                if (!state.user) {
-                    showToast(t('toast.signInToComment'), "error");
-                    authModal.classList.add('open');
-                    return;
-                }
+        async function sendComment() {
+            if (!requireUser('toast.signInToComment')) return;
+            if (!inputField || !saveOrSendBtn) return;
+            const commentText = inputField.value.trim();
+            if (commentText === "") return;
 
-                const commentText = inputField.value.trim();
-                if (commentText === "") return;
+            const originalText = saveOrSendBtn.innerText;
+            saveOrSendBtn.disabled = true;
+            saveOrSendBtn.innerText = t('loading.saving');
+            const payload = { docId, text: commentText };
+            if (card.dataset.editCommentId) payload.commentId = card.dataset.editCommentId;
+            else if (card.dataset.replyTo) payload.parentId = card.dataset.replyTo;
 
-                const workingUser = state.user;
-                const originalText = saveOrSendBtn.innerText;
-                saveOrSendBtn.disabled = true;
-                saveOrSendBtn.innerText = t('loading.saving');
-
-                try {
-                    const res = await fetch(`${API_URL}/documents/comment`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ docId, text: commentText, user: workingUser, rating: selectedRating })
-                    });
-                    const data = await res.json();
-
-                    if (res.ok) {
-                        renderDocuments(data.documents);
-                        inputField.value = "";
-                        selectedRating = 0;
-                        if (starSelector) starSelector.querySelectorAll('.star-option').forEach(s => s.textContent = '☆');
-                        showToast(t('toast.commentPosted'), "info");
-                    }
-                } catch (err) {
-                    const newComment = document.createElement('div');
-                    newComment.className = 'comment-item';
-                    newComment.innerHTML = `<strong>${workingUser}:</strong> ${commentText}`;
-                    list.appendChild(newComment);
-                    inputField.value = "";
-                    selectedRating = 0;
-                    if (starSelector) starSelector.querySelectorAll('.star-option').forEach(s => s.textContent = '☆');
+            try {
+                const res = await fetch(`${API_URL}/documents/comment`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    inputField.value = '';
+                    card.dataset.replyTo = '';
+                    card.dataset.replyUser = '';
+                    card.dataset.editCommentId = '';
+                    commentDrafts.delete(docId);
+                    openCommentTrays.add(docId);
+                    renderDocuments(data.documents);
                     showToast(t('toast.commentPosted'), "info");
-                } finally {
+                } else {
+                    showToast(data.error || t('toast.networkError'), "error");
                     saveOrSendBtn.disabled = false;
                     saveOrSendBtn.innerText = originalText;
                 }
-            });
+            } catch {
+                showToast(t('toast.networkError'), "error");
+                saveOrSendBtn.disabled = false;
+                saveOrSendBtn.innerText = originalText;
+            }
         }
 
-        const deleteCommentBtn = card.querySelector('.delete-comment-btn');
-        if (deleteCommentBtn) {
-            deleteCommentBtn.addEventListener('click', async () => {
-                if (!state.user) return;
-                try {
-                    const res = await fetch(`${API_URL}/documents/comment?docId=${docId}&user=${encodeURIComponent(state.user)}`, { method: 'DELETE' });
-                    const data = await res.json();
-                    if (res.ok) {
-                        renderDocuments(data.documents);
-                        showToast(t('toast.commentDeleted'), 'info');
-                    }
-                } catch {
-                    showToast(t('toast.networkError'), 'error');
+        if (saveOrSendBtn && inputField) {
+            saveOrSendBtn.addEventListener('click', sendComment);
+            inputField.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    sendComment();
                 }
             });
         }
@@ -2659,73 +2876,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 card.dataset.id = doc.id;
                 card.dataset.userVote = doc.userVote || '';
 
-                const upActive = doc.userVote === 'up' ? ' active' : '';
-                const downActive = doc.userVote === 'down' ? ' active' : '';
-                const aLockedTxt = t('card.locked');
-                const aUnlockedTxt = t('card.unlocked');
-                const aUserComment = state.user && doc.comments ? doc.comments.find(c => c.user === state.user) : null;
-                const aUserRating = aUserComment ? aUserComment.rating : 0;
-                const aUserText = aUserComment ? aUserComment.text : '';
-                const aStarHtml = (function() {
-                    let h = '';
-                    for (let i = 1; i <= 5; i++) {
-                        h += `<span class="star-option" data-rating="${i}">${i <= aUserRating ? '★' : '☆'}</span>`;
-                    }
-                    return h;
-                })();
-                card.innerHTML = `
-                    <div class="card-meta-top">
-                        <span class="doc-subject">${esc(doc.subject)}</span>
-                        <span class="lock-indicator status-text" style="${!isDocLockedForSession ? 'color: green;' : ''}">${isDocLockedForSession ? aLockedTxt : aUnlockedTxt}</span>
-                    </div>
-                    <h3 class="doc-title">${esc(doc.title)}</h3>
-                    <p class="doc-author">${t('card.by')} ${esc(doc.author)} • ${renderStars(doc.avgRating)} ${doc.avgRating ? doc.avgRating.toFixed(1) + '/5 (' + doc.comments.length + ' ' + t('card.reviews') + ')' : t('card.noReviews')}</p>
-                    <div class="doc-tags">${doc.filiere ? `<span class="tag tag-filiere">${esc(tagLabel(doc.filiere))}</span>` : ''}${doc.niveau ? `<span class="tag tag-niveau">${esc(tagLabel(doc.niveau))}</span>` : ''}${doc.matiere ? `<span class="tag tag-matiere">${esc(tagLabel(doc.matiere))}</span>` : ''}${doc.type ? `<span class="tag tag-type">${esc(tagLabel(doc.type))}</span>` : ''}</div>
-                    <button class="toggle-comments-btn">${t('card.viewReviews', {count: doc.comments ? doc.comments.length : 0})}</button>
-                    <div class="card-comments-tray hidden">
-                        <div class="comments-list">
-                        ${doc.comments ? doc.comments.map(c => {
-                            const isOwn = state.user && c.user === state.user;
-                            return `<div class="comment-item" data-comment-user="${esc(c.user)}">
-                                <strong>${isOwn ? t('card.you') : esc(c.user)}:</strong> ${c.rating ? renderStars(c.rating) + ' ' : ''}${esc(c.text)}
-                                ${isOwn ? `<span style="margin-left:8px; white-space:nowrap;">
-                                    <button class="edit-comment-btn unlock-action-btn" style="padding:2px 8px; font-size:11px;">${t('card.edit')}</button>
-                                    <button class="delete-comment-btn unlock-action-btn" style="padding:2px 8px; font-size:11px; background:#dc3545;">${t('card.deleteComment')}</button>
-                                </span>` : ''}
-                            </div>`;
-                        }).join('') : ''}
-                        </div>
-                        <div class="comment-input-box">
-                            ${aUserComment ? `
-                            <div class="comment-edit-form" style="display:none;">
-                                <div class="star-selector" style="margin-bottom:6px; font-size:22px; cursor:pointer; letter-spacing:3px;">
-                                    ${aStarHtml}
-                                </div>
-                                <input type="text" placeholder="${t('card.commentPlaceholder')}" class="inline-comment-input" value="${aUserText ? aUserText.replace(/"/g, '&quot;') : ''}">
-                                <button class="save-comment-btn post-comment-btn">${t('card.save')}</button>
-                                <button class="cancel-edit-btn unlock-action-btn" style="margin-left:6px;">${t('card.cancel')}</button>
-                            </div>
-                            ` : `
-                            <div class="star-selector" style="margin-bottom:6px; font-size:22px; cursor:pointer; letter-spacing:3px;">
-                                <span class="star-option" data-rating="1">☆</span><span class="star-option" data-rating="2">☆</span><span class="star-option" data-rating="3">☆</span><span class="star-option" data-rating="4">☆</span><span class="star-option" data-rating="5">☆</span>
-                            </div>
-                            <input type="text" placeholder="${t('card.commentPlaceholder')}" class="inline-comment-input">
-                            <button class="post-comment-btn">${t('card.send')}</button>
-                            `}
-                        </div>
-                    </div>
-                    <div class="card-footer">
-                        <div class="voting-system">
-                            <button class="vote-arrow up${upActive}">▲</button>
-                            <span class="vote-count">${doc.score || 0}</span>
-                            <button class="vote-arrow down${downActive}">▼</button>
-                        </div>
-                        ${isDocLockedForSession ? `<button class="buy-document-trigger unlock-action-btn">${t('card.unlockBtn')}</button>` : ''}
-${!isDocLockedForSession && doc.hasFile ? `<a class="unlock-action-btn download-btn" href="${API_URL}/documents/download/${doc.id}" target="_blank" style="text-decoration:none; display:inline-block;">${t('card.download')}</a>` : ''}
-                        ${state.user && (doc.author === state.user || state.admin) ? `<button class="delete-doc-btn unlock-action-btn" style="background:var(--light-error, #dc3545); margin-left:6px;">${t('card.delete')}</button>` : ''}
-${!isDocLockedForSession && state.user && doc.author !== state.user ? `<button class="report-doc-btn unlock-action-btn" style="margin-left:6px;" data-docid="${doc.id}">${t('card.report')}</button>` : ''}
-                    </div>
-                `;
+                card.innerHTML = docCardInnerHtml(doc, { linkAuthor: false, downloadUserParam: false, locked: isDocLockedForSession });
                 docsContainer.appendChild(card);
                 setupDocumentCardInteractions(card);
             });

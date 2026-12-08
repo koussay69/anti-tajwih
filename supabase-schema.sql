@@ -57,7 +57,19 @@ CREATE TABLE IF NOT EXISTS comments (
   doc_id TEXT NOT NULL REFERENCES documents(id),
   "user" TEXT NOT NULL,
   text TEXT NOT NULL,
-  rating INTEGER DEFAULT 0
+  rating INTEGER DEFAULT 0,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  parent_id INTEGER
+);
+
+ALTER TABLE comments ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
+ALTER TABLE comments ADD COLUMN IF NOT EXISTS parent_id INTEGER;
+
+CREATE TABLE IF NOT EXISTS comment_likes (
+  comment_id INTEGER NOT NULL,
+  username TEXT NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  PRIMARY KEY (comment_id, username)
 );
 
 CREATE TABLE IF NOT EXISTS bounties (

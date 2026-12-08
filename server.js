@@ -400,9 +400,30 @@ app.use((req, res, next) => {
   await migrate("ALTER TABLE bounties ADD COLUMN IF NOT EXISTS filiere TEXT DEFAULT ''");
   await migrate("ALTER TABLE bounties ADD COLUMN IF NOT EXISTS niveau TEXT DEFAULT ''");
   await migrate("ALTER TABLE bounties ADD COLUMN IF NOT EXISTS matiere TEXT DEFAULT ''");
+  await migrate("ALTER TABLE comments ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW()");
+  await migrate("ALTER TABLE comments ADD COLUMN IF NOT EXISTS parent_id INTEGER");
+  await migrate("CREATE TABLE IF NOT EXISTS comment_likes (comment_id INTEGER NOT NULL, username TEXT NOT NULL, created_at TIMESTAMPTZ DEFAULT NOW(), PRIMARY KEY (comment_id, username))");
 })();
 
 // --- HELPERS ---
+async function clearDocEngagement(docId) {
+  const { data: rows } = await supabase.from('comments').select('id').eq('doc_id', docId);
+  const ids = (rows || []).map(r => r.id).filter(id => id != null);
+  for (let i = 0; i < ids.length; i += 80) {
+    await supabase.from('comment_likes').delete().in('comment_id', ids.slice(i, i + 80));
+  }
+  await supabase.from('votes').delete().eq('doc_id', docId);
+  await supabase.from('comments').delete().eq('doc_id', docId);
+}
+
+async function deleteCommentThread(commentId) {
+  const { data: replies } = await supabase.from('comments').select('id').eq('parent_id', commentId);
+  const ids = [Number(commentId), ...((replies || []).map(r => r.id))];
+  await supabase.from('comment_likes').delete().in('comment_id', ids);
+  if (replies && replies.length) await supabase.from('comments').delete().eq('parent_id', commentId);
+  return supabase.from('comments').delete().eq('id', commentId);
+}
+
 async function getUserProfile(normalizedUsername) {
   if (!normalizedUsername) return null;
   const { data } = await supabase.from('users').select('*').eq('username', normalizedUsername).maybeSingle();
@@ -455,7 +476,7 @@ async function getDocumentsWithLockState(normalizedUsername, viewerProfile) {
 
   // One batched fetch per table instead of one comments query per document.
   const [comments, votes, unlocked] = await Promise.all([
-    selectInChunks('comments', 'doc_id, user, text, rating', 'doc_id', docIds),
+    selectInChunks('comments', '*', 'doc_id', docIds),
     selectInChunks('votes', 'doc_id, username, direction', 'doc_id', docIds),
     normalizedUsername
       ? supabase.from('unlocked_docs').select('doc_id').eq('username', normalizedUsername).then(r => r.data || [], () => [])
@@ -466,7 +487,17 @@ async function getDocumentsWithLockState(normalizedUsername, viewerProfile) {
   for (const c of comments) {
     let list = commentsByDoc.get(c.doc_id);
     if (!list) { list = []; commentsByDoc.set(c.doc_id, list); }
-    list.push({ user: c.user, text: c.text, rating: c.rating });
+    list.push(c);
+  }
+
+  const commentIds = comments.map(c => c.id).filter(id => id != null);
+  const likeRows = await selectInChunks('comment_likes', 'comment_id, username', 'comment_id', commentIds);
+  const likesByComment = new Map();
+  for (const row of likeRows) {
+    let entry = likesByComment.get(row.comment_id);
+    if (!entry) { entry = { count: 0, mine: false }; likesByComment.set(row.comment_id, entry); }
+    entry.count++;
+    if (normalizedUsername && row.username === normalizedUsername) entry.mine = true;
   }
 
   const votesByDoc = new Map();
@@ -482,7 +513,20 @@ async function getDocumentsWithLockState(normalizedUsername, viewerProfile) {
 
   const result = [];
   for (const doc of docs) {
-    const docComments = commentsByDoc.get(doc.id) || [];
+    const rawComments = commentsByDoc.get(doc.id) || [];
+    const docComments = rawComments.map(c => {
+      const likes = likesByComment.get(c.id) || { count: 0, mine: false };
+      return {
+        id: c.id,
+        user: c.user,
+        text: c.text,
+        rating: c.rating,
+        created_at: c.created_at || null,
+        parentId: c.parent_id || null,
+        likeCount: likes.count,
+        liked: !!likes.mine
+      };
+    });
     const ratings = docComments.map(c => c.rating).filter(r => r > 0);
     const avgRating = ratings.length > 0 ? (ratings.reduce((a, b) => a + b, 0) / ratings.length) : 0;
     const isAuthor = normalizedUsername && doc.author?.toLowerCase() === normalizedUsername;
@@ -754,6 +798,7 @@ app.post('/api/auth/change-username', async (req, res) => {
   await supabase.from('unlocked_docs').update({ username: newName }).eq('username', oldName);
   await supabase.from('comments').update({ user: newName }).eq('user', oldName);
   await supabase.from('votes').update({ username: newName }).eq('username', oldName);
+  await supabase.from('comment_likes').update({ username: newName }).eq('username', oldName);
   await supabase.from('bounties').update({ author: newName }).eq('author', oldName);
   await supabase.from('answers').update({ user: newName }).eq('user', oldName);
 
@@ -1197,8 +1242,7 @@ app.delete('/api/documents/delete/:docId', async (req, res) => {
     await supabase.storage.from('documents').remove([fileName]);
   }
 
-  await supabase.from('votes').delete().eq('doc_id', docId);
-  await supabase.from('comments').delete().eq('doc_id', docId);
+  await clearDocEngagement(docId);
   await supabase.from('unlocked_docs').delete().eq('doc_id', docId);
   await supabase.from('documents').delete().eq('id', docId);
 
@@ -1234,23 +1278,33 @@ app.post('/api/documents/unlock', async (req, res) => {
   res.json({ success: true, tokens: updatedProfile.tokens, documents: await getDocumentsWithLockState(normalizedName) });
 });
 
-// --- COMMENT (upsert + delete) ---
+// --- COMMENT (thread: many comments, replies, edit, delete) ---
 app.post('/api/documents/comment', async (req, res) => {
-  const { docId, text, rating } = req.body;
+  const { docId, text, parentId, commentId } = req.body;
+  if (!req.user) return res.status(401).json({ error: "Authentication required." });
   if (!docId) return res.status(400).json({ error: "docId required." });
+  const body = String(text || '').trim().slice(0, 1000);
+  if (!body) return res.status(400).json({ error: "Comment text required." });
+
   const { data: doc } = await supabase.from('documents').select('id').eq('id', docId).maybeSingle();
   if (!doc) return res.status(404).json({ error: "Document not found." });
 
-  const r = Math.max(0, Math.min(5, parseInt(rating) || 0));
-  const commentUser = req.user || "Anonymous";
-
-  const { data: existing } = await supabase.from('comments').select('id').eq('doc_id', docId).eq('user', commentUser).maybeSingle();
-
-  if (existing) {
-    const { error: updErr } = await supabase.from('comments').update({ text, rating: r }).eq('id', existing.id);
+  if (commentId) {
+    const { data: existing } = await supabase.from('comments').select('id, user').eq('id', commentId).eq('doc_id', docId).maybeSingle();
+    if (!existing) return res.status(404).json({ error: "Comment not found." });
+    if (existing.user !== req.user && !req.isAdmin) return res.status(403).json({ error: "You can only edit your own comment." });
+    const { error: updErr } = await supabase.from('comments').update({ text: body }).eq('id', existing.id);
     if (updErr) return res.status(500).json({ error: "Failed to update comment." });
   } else {
-    const { error: insErr } = await supabase.from('comments').insert({ doc_id: docId, user: commentUser, text, rating: r });
+    let parent_id = null;
+    if (parentId) {
+      const { data: parent } = await supabase.from('comments').select('id, doc_id, parent_id').eq('id', parentId).maybeSingle();
+      if (!parent || String(parent.doc_id) !== String(docId)) return res.status(400).json({ error: "Reply target not found." });
+      parent_id = parent.parent_id || parent.id;
+    }
+    const row = { doc_id: docId, user: req.user, text: body, rating: 0 };
+    if (parent_id) row.parent_id = parent_id;
+    const { error: insErr } = await supabase.from('comments').insert(row);
     if (insErr) return res.status(500).json({ error: "Failed to save comment." });
   }
 
@@ -1259,14 +1313,34 @@ app.post('/api/documents/comment', async (req, res) => {
 
 app.delete('/api/documents/comment', async (req, res) => {
   if (!req.user) return res.status(401).json({ error: "Authentication required." });
-  const { docId } = req.query;
-  if (!docId) return res.status(400).json({ error: "docId required." });
+  const { commentId } = req.query;
+  if (!commentId) return res.status(400).json({ error: "commentId required." });
 
-  const { data: doc } = await supabase.from('documents').select('id').eq('id', docId).maybeSingle();
-  if (!doc) return res.status(404).json({ error: "Document not found." });
+  const { data: existing } = await supabase.from('comments').select('id, user').eq('id', commentId).maybeSingle();
+  if (!existing) return res.status(404).json({ error: "Comment not found." });
+  if (existing.user !== req.user && !req.isAdmin) return res.status(403).json({ error: "You can only delete your own comment." });
 
-  const { error: delErr } = await supabase.from('comments').delete().eq('doc_id', docId).eq('user', req.user);
+  const { error: delErr } = await deleteCommentThread(existing.id);
   if (delErr) return res.status(500).json({ error: "Failed to delete comment." });
+
+  res.json({ success: true, documents: await getDocumentsWithLockState(req.user) });
+});
+
+app.post('/api/documents/comment/like', async (req, res) => {
+  const { commentId } = req.body;
+  if (!req.user) return res.status(401).json({ error: "Authentication required." });
+  if (!commentId) return res.status(400).json({ error: "commentId required." });
+
+  const { data: existingComment } = await supabase.from('comments').select('id').eq('id', commentId).maybeSingle();
+  if (!existingComment) return res.status(404).json({ error: "Comment not found." });
+
+  const { data: existingLike } = await supabase.from('comment_likes').select('comment_id').eq('comment_id', commentId).eq('username', req.user).maybeSingle();
+  if (existingLike) {
+    await supabase.from('comment_likes').delete().eq('comment_id', commentId).eq('username', req.user);
+  } else {
+    const { error } = await supabase.from('comment_likes').insert({ comment_id: commentId, username: req.user });
+    if (error) return res.status(500).json({ error: "Failed to like comment." });
+  }
 
   res.json({ success: true, documents: await getDocumentsWithLockState(req.user) });
 });
@@ -1492,8 +1566,7 @@ app.delete('/api/admin/documents/:docId', async (req, res) => {
   if (!doc) return res.status(404).json({ error: "Document not found." });
   const fileName = doc.file_path?.split('/').pop();
   if (fileName) await supabase.storage.from('documents').remove([fileName]);
-  await supabase.from('votes').delete().eq('doc_id', docId);
-  await supabase.from('comments').delete().eq('doc_id', docId);
+  await clearDocEngagement(docId);
   await supabase.from('unlocked_docs').delete().eq('doc_id', docId);
   await supabase.from('documents').delete().eq('id', docId);
   const authorName = doc.author?.toLowerCase();
@@ -1596,8 +1669,7 @@ app.delete('/api/admin/users/:username/documents', async (req, res) => {
   for (const doc of docs || []) {
     const fileName = doc.file_path?.split('/').pop();
     if (fileName) await supabase.storage.from('documents').remove([fileName]);
-    await supabase.from('votes').delete().eq('doc_id', doc.id);
-    await supabase.from('comments').delete().eq('doc_id', doc.id);
+    await clearDocEngagement(doc.id);
     await supabase.from('unlocked_docs').delete().eq('doc_id', doc.id);
   }
   await supabase.from('documents').delete().eq('author', username);
@@ -1620,12 +1692,13 @@ app.post('/api/admin/users/delete', async (req, res) => {
   for (const doc of docs || []) {
     const fileName = doc.file_path?.split('/').pop();
     if (fileName) await supabase.storage.from('documents').remove([fileName]);
-    await supabase.from('votes').delete().eq('doc_id', doc.id);
-    await supabase.from('comments').delete().eq('doc_id', doc.id);
+    await clearDocEngagement(doc.id);
     await supabase.from('unlocked_docs').delete().eq('doc_id', doc.id);
   }
   await supabase.from('documents').delete().eq('author', targetUser);
   await supabase.from('votes').delete().eq('username', targetUser);
+  await supabase.from('comment_likes').delete().eq('username', targetUser);
+  await supabase.from('comments').delete().eq('user', targetUser);
   await supabase.from('bounties').delete().eq('author', targetUser);
   await supabase.from('answers').delete().eq('user', targetUser);
   await supabase.from('users').delete().eq('username', targetUser);
@@ -1743,8 +1816,7 @@ app.post('/api/admin/flagged-docs/:docId/resolve', async (req, res) => {
   const fileName = doc.file_path?.split('/').pop();
   if (fileName) await supabase.storage.from('documents').remove([fileName]);
   await supabase.from('reports').delete().eq('document_id', docId);
-  await supabase.from('votes').delete().eq('doc_id', docId);
-  await supabase.from('comments').delete().eq('doc_id', docId);
+  await clearDocEngagement(docId);
   await supabase.from('unlocked_docs').delete().eq('doc_id', docId);
   await supabase.from('documents').delete().eq('id', docId);
 
