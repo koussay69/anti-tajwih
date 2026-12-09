@@ -1205,8 +1205,9 @@ app.post('/api/documents/upload', upload.any(), async (req, res) => {
 // --- DOWNLOAD DOCUMENT ---
 // --- DOCUMENT PREVIEW (first pages) ---
 const PREVIEW_PAGE_COUNT = 2;
-const PREVIEW_WIDTH = 560;
-const PREVIEW_CROP = 0.66;
+const PREVIEW_WIDTH = 820;
+const PREVIEW_CROP = 0.72;
+const PREVIEW_JPEG_QUALITY = 0.8;
 const PREVIEW_CACHE_MAX = 60;
 const PREVIEW_CACHE_TTL = 6 * 60 * 60 * 1000;
 const PDF_STANDARD_FONTS = path.join(__dirname, 'node_modules', 'pdfjs-dist', 'standard_fonts') + path.sep;
@@ -1234,7 +1235,7 @@ function runPreviewLimited(task) {
 
 function drawPreviewWatermark(ctx, width, height) {
   ctx.save();
-  ctx.globalAlpha = 0.07;
+  ctx.globalAlpha = 0.05;
   ctx.fillStyle = '#455f52';
   ctx.font = `700 ${Math.max(14, Math.round(width / 26))}px sans-serif`;
   ctx.textAlign = 'center';
@@ -1293,7 +1294,7 @@ async function renderDocumentPreview(docId, filePath) {
       const shotCtx = shot.getContext('2d');
       shotCtx.drawImage(full, 0, 0, full.width, cropHeight, 0, 0, full.width, cropHeight);
       drawPreviewWatermark(shotCtx, shot.width, shot.height);
-      pages.push(shot.toBuffer('image/jpeg', 0.68).toString('base64'));
+      pages.push(shot.toBuffer('image/jpeg', PREVIEW_JPEG_QUALITY).toString('base64'));
     }
   } finally {
     await pdf.destroy().catch(() => {});
