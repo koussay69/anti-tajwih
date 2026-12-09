@@ -2076,6 +2076,71 @@ body.preview-lightbox-open {
     font-size: 13px;
 }
 
+@media (max-width: 600px) {
+    .admin-stats-row {
+        gap: 10px;
+        margin-top: 14px;
+    }
+
+    .stat-box {
+        flex: 1 1 calc(50% - 5px);
+        min-width: 0;
+        padding: 12px 10px;
+        font-size: 13px;
+    }
+
+    .admin-user-row {
+        padding: 12px;
+        gap: 8px;
+        border-radius: 8px;
+    }
+
+    .admin-user-row > span {
+        width: 100%;
+        min-width: 0;
+        font-size: 12px;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
+
+    .admin-user-actions {
+        width: 100%;
+        margin-left: 0;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .admin-user-actions .unlock-action-btn {
+        flex: 1 1 0;
+        min-width: 0;
+        padding: 9px 10px;
+        font-size: 12px;
+        line-height: 1.25;
+    }
+
+    /* Long destructive actions get their own full-width line. */
+    #admin-users-list .admin-user-actions {
+        display: grid;
+        grid-template-columns: 72px 1fr;
+        gap: 8px;
+    }
+
+    #admin-users-list .admin-user-actions .unlock-action-btn {
+        width: 100%;
+    }
+
+    #admin-users-list .admin-user-actions .admin-token-input {
+        width: 72px;
+    }
+
+    #admin-users-list .admin-user-actions .admin-ban-btn,
+    #admin-users-list .admin-user-actions .admin-delete-docs-btn,
+    #admin-users-list .admin-user-actions .admin-delete-account-btn {
+        grid-column: 1 / -1;
+    }
+}
+
 .contributors-list {
     display: flex;
     flex-direction: column;
