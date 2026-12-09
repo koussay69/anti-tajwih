@@ -593,6 +593,18 @@ body {
     margin-bottom: 2px;
 }
 
+.doc-preview-more-icon {
+    display: none;
+}
+
+.doc-preview-locked-tile.is-unlocked .doc-preview-lock-icon {
+    display: none;
+}
+
+.doc-preview-locked-tile.is-unlocked .doc-preview-more-icon {
+    display: block;
+}
+
 .doc-preview-locked-count {
     font-size: 22px;
     font-weight: 700;

@@ -1541,7 +1541,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                        <div class="doc-preview-page doc-preview-locked-tile hidden">
                            <img class="doc-preview-locked-bg" alt="">
                            <div class="doc-preview-locked-overlay">
-                               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                               <svg class="doc-preview-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                               <svg class="doc-preview-more-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>
                                <span class="doc-preview-locked-count"></span>
                                <span class="doc-preview-locked-label"></span>
                            </div>
@@ -1895,11 +1896,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         const locked = box.dataset.locked === 'true';
         const lockedTile = pagesWrap.querySelector('.doc-preview-locked-tile');
 
-        pagesWrap.classList.toggle('with-locked', locked && remaining > 0);
-        pagesWrap.classList.toggle('all-locked', locked && remaining === 0);
+        pagesWrap.classList.toggle('with-locked', remaining > 0);
         if (!lockedTile) return;
 
-        if (locked && remaining > 0) {
+        if (remaining > 0) {
+            // The tile advertises the pages beyond the peek for every document.
+            // Locked docs get a lock glyph; unlocked ones get a pages glyph.
+            lockedTile.classList.toggle('is-unlocked', !locked);
             const bg = lockedTile.querySelector('.doc-preview-locked-bg');
             if (bg) bg.src = `data:${data.mime || 'image/jpeg'};base64,${pages[0]}`;
             const countEl = lockedTile.querySelector('.doc-preview-locked-count');
