@@ -1213,9 +1213,11 @@ app.post('/api/documents/upload', upload.any(), async (req, res) => {
 // --- DOWNLOAD DOCUMENT ---
 // --- DOCUMENT PREVIEW (first pages) ---
 const PREVIEW_PAGE_COUNT = 2;
-const PREVIEW_WIDTH = 820;
+const PREVIEW_VERSION = 3;
+const PREVIEW_WIDTH = 1600;
 const PREVIEW_CROP = 0.72;
-const PREVIEW_JPEG_QUALITY = 0.8;
+const PREVIEW_JPEG_QUALITY = 0.93;
+const PREVIEW_MIME = 'image/webp';
 const PREVIEW_CACHE_MAX = 60;
 const PREVIEW_CACHE_TTL = 6 * 60 * 60 * 1000;
 const PDF_STANDARD_FONTS = path.join(__dirname, 'node_modules', 'pdfjs-dist', 'standard_fonts') + path.sep;
@@ -1255,9 +1257,10 @@ function drawPreviewWatermark(ctx, width, height) {
 }
 
 async function renderDocumentPreview(docId, filePath) {
-  const cached = previewCache.get(docId);
+  const cacheKey = `${docId}:${PREVIEW_VERSION}`;
+  const cached = previewCache.get(cacheKey);
   if (cached && Date.now() - cached.at < PREVIEW_CACHE_TTL) return cached.data;
-  previewCache.delete(docId);
+  previewCache.delete(cacheKey);
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 25000);
@@ -1302,14 +1305,14 @@ async function renderDocumentPreview(docId, filePath) {
       const shotCtx = shot.getContext('2d');
       shotCtx.drawImage(full, 0, 0, full.width, cropHeight, 0, 0, full.width, cropHeight);
       drawPreviewWatermark(shotCtx, shot.width, shot.height);
-      pages.push(shot.toBuffer('image/jpeg', PREVIEW_JPEG_QUALITY).toString('base64'));
+      pages.push(shot.toBuffer(PREVIEW_MIME, PREVIEW_JPEG_QUALITY).toString('base64'));
     }
   } finally {
     await pdf.destroy().catch(() => {});
   }
 
-  const data = { pageCount, pages };
-  previewCache.set(docId, { data, at: Date.now() });
+  const data = { pageCount, pages, mime: PREVIEW_MIME };
+  previewCache.set(cacheKey, { data, at: Date.now() });
   while (previewCache.size > PREVIEW_CACHE_MAX) {
     previewCache.delete(previewCache.keys().next().value);
   }
@@ -1317,10 +1320,11 @@ async function renderDocumentPreview(docId, filePath) {
 }
 
 function getDocumentPreview(docId, filePath) {
-  if (previewJobs.has(docId)) return previewJobs.get(docId);
+  const jobKey = `${docId}:${PREVIEW_VERSION}`;
+  if (previewJobs.has(jobKey)) return previewJobs.get(jobKey);
   const job = runPreviewLimited(() => renderDocumentPreview(docId, filePath))
-    .finally(() => previewJobs.delete(docId));
-  previewJobs.set(docId, job);
+    .finally(() => previewJobs.delete(jobKey));
+  previewJobs.set(jobKey, job);
   return job;
 }
 

@@ -1874,6 +1874,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const shown = Math.min(pages.length, slots.length);
         const pageCount = Number(data.pageCount) || shown;
+        const mime = data.mime || 'image/jpeg';
         slots.forEach((slot, i) => {
             if (i >= shown) { slot.remove(); return; }
             slot.dataset.page = String(i + 1);
@@ -1881,7 +1882,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const img = document.createElement('img');
             img.alt = '';
             img.loading = 'lazy';
-            img.src = `data:image/jpeg;base64,${pages[i]}`;
+            img.src = `data:${mime};base64,${pages[i]}`;
             slot.innerHTML = '';
             slot.appendChild(img);
         });
@@ -1900,7 +1901,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (locked && remaining > 0) {
             const bg = lockedTile.querySelector('.doc-preview-locked-bg');
-            if (bg) bg.src = `data:image/jpeg;base64,${pages[0]}`;
+            if (bg) bg.src = `data:${data.mime || 'image/jpeg'};base64,${pages[0]}`;
             const countEl = lockedTile.querySelector('.doc-preview-locked-count');
             if (countEl) countEl.textContent = `+${remaining}`;
             const labelEl = lockedTile.querySelector('.doc-preview-locked-label');
@@ -1918,7 +1919,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (cached) { applyDocumentPreview(box, cached); return; }
         let pending = documentPreviewRequests.get(docId);
         if (!pending) {
-            pending = fetch(`${API_URL}/documents/${encodeURIComponent(docId)}/preview`)
+            pending = fetch(`${API_URL}/documents/${encodeURIComponent(docId)}/preview?v=3`)
                 .then(res => {
                     if (!res.ok) throw new Error('preview');
                     return res.json();
