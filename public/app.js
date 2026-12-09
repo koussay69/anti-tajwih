@@ -78,7 +78,7 @@ window.translations = {
     "card.like":"Like","card.dislike":"Dislike","card.comment":"Comment","card.writeComment":"Write a comment...","card.post":"Post",
     "card.likes":"{count} likes","card.likeOne":"1 like","card.likedYou":"You liked this","card.likedYouAndOne":"You and 1 other","card.likedYouAnd":"You and {count} others",
     "card.reply":"Reply","card.replyingTo":"Replying to {name}","card.editing":"Editing your comment","card.viewAllComments":"View all {count} comments","card.hideComments":"Hide comments",
-    "card.previewTitle":"Sneak peek","card.previewPages":"first {shown} pages","card.previewMore":"+{count} more pages","card.previewUnavailable":"Preview unavailable","card.previewLocked":"Locked",
+    "card.previewTitle":"Sneak peek","card.previewPages":"first {shown} pages","card.previewMoreLabel":"more pages","card.previewUnavailable":"Preview unavailable","card.previewPageOf":"Page {page} of {total}","card.previewClose":"Close preview",
     "card.noComments":"No comments yet","card.repliesCount":"{count} replies","card.replyOne":"1 reply",
     "bounty.settled":"✅ Settled","bounty.placed":"💰 Bounty Placed","bounty.by":"By:","bounty.you":"You",
     "bounty.bestAnswer":"🏆 Best Answer — Bounty Settled ✓ (+3 Tokens)","bounty.sharedAnswer":"📎 Shared Answer:","bounty.refAttached":"📎 Reference Attached:","bounty.empty":"No problems posted yet. Be the first to ask!",
@@ -248,7 +248,7 @@ window.translations = {
     "card.like":"J'aime","card.dislike":"Je n'aime pas","card.comment":"Commenter","card.writeComment":"Écrire un commentaire...","card.post":"Publier",
     "card.likes":"{count} j'aime","card.likeOne":"1 j'aime","card.likedYou":"Vous aimez ça","card.likedYouAndOne":"Vous et 1 autre","card.likedYouAnd":"Vous et {count} autres",
     "card.reply":"Répondre","card.replyingTo":"Réponse à {name}","card.editing":"Modification de votre commentaire","card.viewAllComments":"Voir les {count} commentaires","card.hideComments":"Masquer les commentaires",
-    "card.previewTitle":"Aperçu","card.previewPages":"les {shown} premières pages","card.previewMore":"+{count} pages","card.previewUnavailable":"Aperçu indisponible","card.previewLocked":"Verrouillé",
+    "card.previewTitle":"Aperçu","card.previewPages":"les {shown} premières pages","card.previewMoreLabel":"pages de plus","card.previewUnavailable":"Aperçu indisponible","card.previewPageOf":"Page {page} sur {total}","card.previewClose":"Fermer l'aperçu",
     "card.noComments":"Pas encore de commentaires","card.repliesCount":"{count} réponses","card.replyOne":"1 réponse",
     "bounty.settled":"✅ Résolue","bounty.placed":"💰 Demande Active","bounty.by":"Par :","bounty.you":"Vous",
     "bounty.bestAnswer":"🏆 Meilleure Réponse — Demande Résolue ✓ (+3 Jetons)","bounty.sharedAnswer":"📎 Réponse fournie :","bounty.refAttached":"📎 Référence jointe :","bounty.empty":"Aucun problème posté pour l'instant. Soyez le premier à demander !",
@@ -423,7 +423,7 @@ window.translations = {
     "card.like":"أعجبني","card.dislike":"لم يعجبني","card.comment":"تعليق","card.writeComment":"اكتب تعليقاً...","card.post":"نشر",
     "card.likes":"{count} إعجاب","card.likeOne":"إعجاب واحد","card.likedYou":"أعجبك هذا","card.likedYouAndOne":"أنت وشخص آخر","card.likedYouAnd":"أنت و{count} آخرين",
     "card.reply":"رد","card.replyingTo":"الرد على {name}","card.editing":"تعديل تعليقك","card.viewAllComments":"عرض كل التعليقات ({count})","card.hideComments":"إخفاء التعليقات",
-    "card.previewTitle":"لمحة سريعة","card.previewPages":"أول {shown} صفحات","card.previewMore":"+{count} صفحات أخرى","card.previewUnavailable":"المعاينة غير متاحة","card.previewLocked":"مقفول",
+    "card.previewTitle":"لمحة سريعة","card.previewPages":"أول {shown} صفحات","card.previewMoreLabel":"صفحات أخرى","card.previewUnavailable":"المعاينة غير متاحة","card.previewPageOf":"الصفحة {page} من {total}","card.previewClose":"إغلاق المعاينة",
     "card.noComments":"لا توجد تعليقات بعد","card.repliesCount":"{count} ردود","card.replyOne":"رد واحد",
     "bounty.settled":"✅ تم الحل","bounty.placed":"💰 طلب نشط","bounty.by":"بواسطة :","bounty.you":"أنت",
     "bounty.bestAnswer":"🏆 أفضل إجابة — تمت التسوية ✓ (+3 نقاط)","bounty.sharedAnswer":"📎 الإجابة :","bounty.refAttached":"📎 المرجع :","bounty.empty":"لا توجد مشاكل منشورة بعد. كن أول من يطلب!",
@@ -1536,13 +1536,15 @@ document.addEventListener('DOMContentLoaded', async () => {
                        <span class="doc-preview-sub">· ${t('card.previewPages', { shown: 2 })}</span>
                    </div>
                    <div class="doc-preview-pages">
-                       <div class="doc-preview-page"><div class="doc-preview-skeleton"></div></div>
-                       <div class="doc-preview-page"><div class="doc-preview-skeleton"></div></div>
-                       <div class="doc-preview-overlay hidden">
-                           <span class="doc-preview-chip">
+                       <div class="doc-preview-page" tabindex="0" role="button" aria-label="${t('card.previewTitle')}"><div class="doc-preview-skeleton"></div></div>
+                       <div class="doc-preview-page" tabindex="0" role="button" aria-label="${t('card.previewTitle')}"><div class="doc-preview-skeleton"></div></div>
+                       <div class="doc-preview-page doc-preview-locked-tile hidden">
+                           <img class="doc-preview-locked-bg" alt="">
+                           <div class="doc-preview-locked-overlay">
                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                               <span class="doc-preview-remaining"></span>
-                           </span>
+                               <span class="doc-preview-locked-count"></span>
+                               <span class="doc-preview-locked-label"></span>
+                           </div>
                        </div>
                    </div>
                </div>`
@@ -1856,21 +1858,26 @@ document.addEventListener('DOMContentLoaded', async () => {
         box.classList.add('doc-preview-failed');
         const sub = box.querySelector('.doc-preview-sub');
         if (sub) sub.textContent = '· ' + t('card.previewUnavailable');
-        const overlay = box.querySelector('.doc-preview-overlay');
-        if (overlay) overlay.classList.add('hidden');
+        const lockedTile = box.querySelector('.doc-preview-locked-tile');
+        if (lockedTile) lockedTile.remove();
+        const pagesWrap = box.querySelector('.doc-preview-pages');
+        if (pagesWrap) pagesWrap.classList.remove('with-locked');
     }
 
     function applyDocumentPreview(box, data) {
         if (!box || !box.isConnected) return;
         const pagesWrap = box.querySelector('.doc-preview-pages');
         if (!pagesWrap) return;
-        let slots = Array.from(pagesWrap.querySelectorAll('.doc-preview-page'));
+        const slots = Array.from(pagesWrap.querySelectorAll('.doc-preview-page:not(.doc-preview-locked-tile)'));
         const pages = Array.isArray(data.pages) ? data.pages : [];
         if (!pages.length) { markPreviewUnavailable(box); return; }
 
         const shown = Math.min(pages.length, slots.length);
+        const pageCount = Number(data.pageCount) || shown;
         slots.forEach((slot, i) => {
             if (i >= shown) { slot.remove(); return; }
+            slot.dataset.page = String(i + 1);
+            slot.dataset.total = String(pageCount);
             const img = document.createElement('img');
             img.alt = '';
             img.loading = 'lazy';
@@ -1883,17 +1890,24 @@ document.addEventListener('DOMContentLoaded', async () => {
         const sub = box.querySelector('.doc-preview-sub');
         if (sub) sub.textContent = '· ' + t('card.previewPages', { shown });
 
-        const remaining = Math.max(0, (Number(data.pageCount) || shown) - shown);
-        const overlay = pagesWrap.querySelector('.doc-preview-overlay');
-        const remainingEl = pagesWrap.querySelector('.doc-preview-remaining');
-        if (!overlay || !remainingEl) return;
-        if (box.dataset.locked === 'true') {
-            remainingEl.textContent = remaining > 0
-                ? t('card.previewMore', { count: remaining })
-                : t('card.previewLocked');
-            overlay.classList.remove('hidden');
+        const remaining = Math.max(0, pageCount - shown);
+        const locked = box.dataset.locked === 'true';
+        const lockedTile = pagesWrap.querySelector('.doc-preview-locked-tile');
+
+        pagesWrap.classList.toggle('with-locked', locked && remaining > 0);
+        pagesWrap.classList.toggle('all-locked', locked && remaining === 0);
+        if (!lockedTile) return;
+
+        if (locked && remaining > 0) {
+            const bg = lockedTile.querySelector('.doc-preview-locked-bg');
+            if (bg) bg.src = `data:image/jpeg;base64,${pages[0]}`;
+            const countEl = lockedTile.querySelector('.doc-preview-locked-count');
+            if (countEl) countEl.textContent = `+${remaining}`;
+            const labelEl = lockedTile.querySelector('.doc-preview-locked-label');
+            if (labelEl) labelEl.textContent = t('card.previewMoreLabel');
+            lockedTile.classList.remove('hidden');
         } else {
-            overlay.classList.add('hidden');
+            lockedTile.remove();
         }
     }
 
@@ -1938,6 +1952,72 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         documentPreviewObserver.observe(box);
     }
+
+    // Lightbox: tap a sneak-peek page to read it at full size.
+    let previewLightboxEl = null;
+    let previewLightboxTrigger = null;
+
+    function ensurePreviewLightbox() {
+        if (previewLightboxEl) return previewLightboxEl;
+        const overlay = document.createElement('div');
+        overlay.className = 'preview-lightbox';
+        overlay.innerHTML = `
+            <div class="preview-lightbox-inner" role="dialog" aria-modal="true" aria-label="${t('card.previewTitle')}">
+                <button type="button" class="preview-lightbox-close" aria-label="${t('card.previewClose')}">&times;</button>
+                <img alt="">
+                <div class="preview-lightbox-caption"></div>
+            </div>`;
+        document.body.appendChild(overlay);
+        overlay.addEventListener('click', (event) => {
+            if (event.target === overlay || event.target.closest('.preview-lightbox-close')) closePreviewLightbox();
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') closePreviewLightbox();
+        });
+        previewLightboxEl = overlay;
+        return overlay;
+    }
+
+    function openPreviewLightbox(pageEl) {
+        const img = pageEl.querySelector('img');
+        if (!img || !img.src) return;
+        const overlay = ensurePreviewLightbox();
+        overlay.querySelector('img').src = img.src;
+        const page = Number(pageEl.dataset.page) || 1;
+        const total = Number(pageEl.dataset.total) || 0;
+        overlay.querySelector('.preview-lightbox-caption').textContent =
+            total ? t('card.previewPageOf', { page, total }) : '';
+        previewLightboxTrigger = pageEl;
+        overlay.classList.add('open');
+        document.body.classList.add('preview-lightbox-open');
+        overlay.querySelector('.preview-lightbox-close').focus();
+    }
+
+    function closePreviewLightbox() {
+        if (!previewLightboxEl || !previewLightboxEl.classList.contains('open')) return;
+        previewLightboxEl.classList.remove('open');
+        document.body.classList.remove('preview-lightbox-open');
+        const img = previewLightboxEl.querySelector('img');
+        if (img) img.src = '';
+        if (previewLightboxTrigger && previewLightboxTrigger.isConnected) previewLightboxTrigger.focus();
+        previewLightboxTrigger = null;
+    }
+
+    document.addEventListener('click', (event) => {
+        if (!event.target.closest) return;
+        const pageEl = event.target.closest('.doc-preview-page:not(.doc-preview-locked-tile)');
+        if (!pageEl || !pageEl.querySelector('img')) return;
+        openPreviewLightbox(pageEl);
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        if (!event.target.closest) return;
+        const pageEl = event.target.closest('.doc-preview-page:not(.doc-preview-locked-tile)');
+        if (!pageEl) return;
+        event.preventDefault();
+        openPreviewLightbox(pageEl);
+    });
 
     // --- CARD INTERACTION MECHANICS ---
     function setupDocumentCardInteractions(card) {
